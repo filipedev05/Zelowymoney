@@ -1,3 +1,4 @@
+import {validateCredit, calculateInstallments} from './installments.js';
 export const categoriesByType = {"expense": ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Supermercado", "Restaurantes e delivery", "Combustível", "Manutenção do veículo", "Educação", "Assinaturas e serviços", "Contas da casa", "Compras pessoais", "Pets", "Viagens", "Impostos e taxas", "Dívidas e empréstimos", "Investimentos", "Outros"], "income": ["Salário", "Renda extra", "Freelance", "Comissões", "Vendas", "Aluguéis recebidos", "Rendimentos", "Benefícios", "Presentes recebidos", "Investimentos", "Outros"]};
 export const categories = ["Alimentação", "Moradia", "Transporte", "Saúde", "Lazer", "Salário", "Investimentos", "Outros", "Supermercado", "Restaurantes e delivery", "Combustível", "Manutenção do veículo", "Educação", "Assinaturas e serviços", "Contas da casa", "Compras pessoais", "Pets", "Viagens", "Impostos e taxas", "Dívidas e empréstimos", "Renda extra", "Freelance", "Comissões", "Vendas", "Aluguéis recebidos", "Rendimentos", "Benefícios", "Presentes recebidos"];
 export function entryCategories(type, currentCategory = '') {
@@ -12,7 +13,12 @@ export function validateEntry(entry) {
   if (!Number.isSafeInteger(entry.amount) || entry.amount <= 0) throw new Error('Informe um valor válido maior que zero.');
   if (!categories.includes(entry.category)) throw new Error('Categoria inválida.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date) || !Number.isFinite(Date.parse(entry.date)) || new Date(entry.date).toISOString().slice(0, 10) !== entry.date) throw new Error('Informe uma data válida.');
-  return {...entry, description: entry.description.trim()};
+  const credit=entry.credit?validateCredit(entry.credit):null;
+  if(credit) {
+    const plan=calculateInstallments({cashAmount:credit.cash_amount,count:credit.count,mode:credit.mode,rate:credit.rate,finalAmount:credit.total_amount,firstDate:credit.first_date});
+    if(entry.type!=='expense'||entry.amount!==plan.amounts[credit.number-1]||entry.date!==plan.dates[credit.number-1])throw new Error('Parcela inconsistente com a compra.');
+  }
+  return {id:entry.id,description:entry.description.trim(),type:entry.type,amount:entry.amount,category:entry.category,date:entry.date,...(credit?{credit}:{})};
 }
 export function summarize(entries) {
   const income = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + e.amount, 0);

@@ -48,7 +48,7 @@ export function createCloud(config, request = fetch) {
     return session.user;
   }
   function requireUser() { if (!session) throw new Error('Entre na sua conta para continuar.'); return session.user.id; }
-  function fields(e) { return {id:e.id,description:e.description,type:e.type,amount:e.amount,category:e.category,date:e.date}; }
+  function fields(e) { return {id:e.id,description:e.description,type:e.type,amount:e.amount,category:e.category,date:e.date,...(e.credit?{credit:e.credit}:{})}; }
   function goalFields(g) { return {title:g.title,kind:g.kind,target_amount:g.target_amount,saved_amount:g.saved_amount,start_month:g.start_month,end_month:g.end_month,category:g.category,description_filter:g.description_filter}; }
   return {
     get user() { return session?.user || null; },
@@ -99,7 +99,7 @@ export function createCloud(config, request = fetch) {
       const user = requireUser();
       const all = [];
       for (let offset=0;;offset+=500) {
-        const batch = await call(`/rest/v1/entries?select=id,description,type,amount,category,date&user_id=eq.${encodeURIComponent(user)}&order=date.desc,id.asc&limit=500&offset=${offset}`,{authenticated:true});
+        const batch = await call(`/rest/v1/entries?select=*&user_id=eq.${encodeURIComponent(user)}&order=date.desc,id.asc&limit=500&offset=${offset}`,{authenticated:true});
         if (!Array.isArray(batch)) throw new Error('Resposta inválida do banco.');
         all.push(...batch);
         if (batch.length < 500) return all;
@@ -115,6 +115,17 @@ export function createCloud(config, request = fetch) {
       const updated = await call(`/rest/v1/entries?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(user)}`,{method:'PATCH',authenticated:true,headers:{Prefer:'return=representation'},body:changes});
       if (!Array.isArray(updated) || updated.length !== 1) throw new Error('Registro não encontrado. Atualize a lista.');
       return updated[0];
+    },
+    async saveCreditPurchase(purchaseId, entries, replace = false) {
+      requireUser();
+      const data=await call('/rest/v1/rpc/save_credit_purchase',{method:'POST',authenticated:true,body:{p_purchase_id:purchaseId,p_entries:entries.map(fields),p_replace:replace}});
+      if(!Array.isArray(data)||data.length!==entries.length)throw new Error('Resposta inválida ao salvar as parcelas. Atualize os registros antes de repetir.');
+      return data;
+    },
+    async removeCreditPurchase(purchaseId) {
+      const user=requireUser();
+      const data=await call('/rest/v1/entries?credit->>purchase_id=eq.'+encodeURIComponent(purchaseId)+'&user_id=eq.'+encodeURIComponent(user),{method:'DELETE',authenticated:true,headers:{Prefer:'return=representation'}});
+      if(!data?.length)throw new Error('Compra não encontrada. Atualize os registros.');
     },
     async remove(id) {
       const user = requireUser();

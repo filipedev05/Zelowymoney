@@ -49,6 +49,20 @@ O limite de tentativas é local ao navegador e pode ser contornado ao limpar os 
 
 Entre as categorias disponíveis estão Alimentação, Moradia, Combustível, Educação, Pets, Salário, Renda extra, Freelance e Rendimentos. As categorias dos registros antigos são preservadas.
 
+### Compras no cartão de crédito
+
+- Parcelamento de 1 a 60 vezes, sem juros, por taxa mensal ou pelo valor final cobrado pela loja.
+- Cálculo por taxa mensal com parcelas fixas pelo sistema Price; a primeira vence um mês após a referência financeira do cálculo. Não calcula CET, IOF ou tarifas adicionais.
+- Prévia com total da compra, juros e vencimento de cada parcela.
+- As parcelas entram nos meses de vencimento; o valor total não é somado novamente às despesas.
+- Vencimentos como dia 31 são ajustados ao último dia de cada mês, voltando ao dia original quando possível.
+- Consulta, edição e exclusão agrupadas. Editar ou excluir uma compra afeta todas as suas parcelas, inclusive meses anteriores, mediante confirmação.
+- Exportações preservam o agrupamento das parcelas. Backups antigos continuam aceitos.
+
+O sistema organiza a compra informada, sem integração com bancos, fechamento automático de fatura ou registro de pagamento da fatura. Para reproduzir o contrato da loja, informe o valor final total. Uma compra de cartão já cadastrada não deve ser lançada novamente como despesa ao pagar a fatura.
+
+O script [supabase/credit-installments.sql](supabase/credit-installments.sql) adiciona os dados de parcelamento aos lançamentos e uma operação atômica para salvar ou substituir toda a compra, mantendo RLS.
+
 ### Indicadores e gráficos
 
 - Resumo do mês com saldo, receitas e despesas.
