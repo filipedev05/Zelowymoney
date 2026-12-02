@@ -6,7 +6,7 @@
 
 Aplicação web para organizar receitas e despesas, acompanhar o saldo mensal e visualizar como o dinheiro é distribuído por categoria. O projeto tem interface em português, contas individuais e armazenamento online.
 
-[Acessar a aplicação](https://filipedev05.github.io/ControleFinanceiro/)
+[Acessar a aplicação](https://filipedev05.github.io/Zelowymoney/)
 
 ## Introdução
 
@@ -94,7 +94,7 @@ O projeto não utiliza framework de interface nem exige instalação de pacotes 
 ## Estrutura do projeto
 
 ```text
-ControleFinanceiro/
+Zelowymoney/
 ├── index.html                   # Interface da aplicação
 ├── style.css                    # Estilos e responsividade
 ├── app.js                       # Eventos, formulários e gráficos
@@ -126,8 +126,8 @@ ControleFinanceiro/
 ### Obter o código
 
 ```sh
-git clone https://github.com/filipedev05/ControleFinanceiro.git
-cd ControleFinanceiro
+git clone https://github.com/filipedev05/Zelowymoney.git
+cd Zelowymoney
 ```
 
 ### Executar localmente
@@ -184,4 +184,4 @@ Publique os arquivos da interface e todos os módulos JavaScript importados, inc
 
 ## Contribuição
 
-Sugestões de melhoria e relatos de problemas podem ser registrados nas [issues do repositório](https://github.com/filipedev05/ControleFinanceiro/issues). Para propor uma alteração, descreva o comportamento esperado, implemente a mudança em uma branch e envie um pull request com as verificações realizadas.
+Sugestões de melhoria e relatos de problemas podem ser registrados nas [issues do repositório](https://github.com/filipedev05/Zelowymoney/issues). Para propor uma alteração, descreva o comportamento esperado, implemente a mudança em uma branch e envie um pull request com as verificações realizadas.
