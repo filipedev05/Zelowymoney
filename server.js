@@ -1,7 +1,7 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
-const files = {'/goals.js':'goals.js','/login-limit.js':'login-limit.js','/':'index.html','/index.html':'index.html','/app.js':'app.js','/finance.js':'finance.js','/style.css':'style.css','/cloud.js':'cloud.js','/config.js':'config.js'};
-const types = {html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
+const files = {'/assets/zm-mark.png':'assets/zm-mark.png','/goals.js':'goals.js','/login-limit.js':'login-limit.js','/':'index.html','/index.html':'index.html','/app.js':'app.js','/finance.js':'finance.js','/style.css':'style.css','/cloud.js':'cloud.js','/config.js':'config.js'};
+const types = {png:'image/png',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
   const file = files[new URL(req.url,'http://localhost').pathname];
   if (!file || !['GET','HEAD'].includes(req.method)) {res.writeHead(404); res.end('Não encontrado'); return;}
@@ -11,4 +11,4 @@ const server = http.createServer(async (req,res) => {
     res.end(req.method==='HEAD'?undefined:data);
   } catch {res.writeHead(500);res.end('Erro ao carregar arquivo');}
 });
-server.listen(Number(process.env.PORT || 3000),'0.0.0.0',()=>console.log(`Controle Financeiro iniciado na porta ${server.address().port}`));
+server.listen(Number(process.env.PORT || 3000),'0.0.0.0',()=>console.log(`Zelowy Money iniciada na porta ${server.address().port}`));

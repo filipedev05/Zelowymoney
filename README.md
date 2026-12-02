@@ -1,4 +1,8 @@
-# Controle Financeiro
+# Zelowy Money
+
+**Seu dinheiro, seu controle.**
+
+<img src="assets/zm-mark.png" alt="Monograma ZM da Zelowy Money" width="120">
 
 Aplicação web para organizar receitas e despesas, acompanhar o saldo mensal e visualizar como o dinheiro é distribuído por categoria. O projeto tem interface em português, contas individuais e armazenamento online.
 
@@ -6,7 +10,7 @@ Aplicação web para organizar receitas e despesas, acompanhar o saldo mensal e 
 
 ## Introdução
 
-O acompanhamento das movimentações financeiras ajuda a entender hábitos de consumo e a planejar os próximos meses. O Controle Financeiro reúne o registro de entradas e saídas, os indicadores mensais e os gráficos em uma interface acessível pelo navegador, tanto no computador quanto no celular.
+O acompanhamento das movimentações financeiras ajuda a entender hábitos de consumo e a planejar os próximos meses. A Zelowy Money reúne o registro de entradas e saídas, os indicadores mensais e os gráficos em uma interface acessível pelo navegador, tanto no computador quanto no celular.
 
 Cada pessoa utiliza sua própria conta. Os lançamentos ficam no banco de dados online e podem ser consultados em outros dispositivos após o login.
 
