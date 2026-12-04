@@ -108,7 +108,7 @@ test('edição não informa sucesso para registro ausente ou erro de permissão'
 test('somente credenciais inválidas recebem código para contar erro de senha',async()=>{
  for(const [code,status] of [['invalid_credentials',400],['email_not_confirmed',400],['over_request_rate_limit',429]]){
   const cloud=createCloud(config,async()=>reply({error_code:code},status));
-  await assert.rejects(cloud.login('a','b'),error=>code==='invalid_credentials'?error.code==='invalid_credentials':error.code===undefined);
+  await assert.rejects(cloud.login('a','b'),error=>code==='invalid_credentials'?error.code==='invalid_credentials':error.code!=='invalid_credentials');
  }
  const cloud=createCloud(config,async()=>{throw new Error('network');});
  await assert.rejects(cloud.login('a','b'),error=>error.code===undefined);
@@ -143,4 +143,32 @@ test('paginação de metas lê lotes completos',async()=>{
   return reply(pages++===0?Array.from({length:500},(_,i)=>({id:i})):[]);
  });
  await cloud.login('a','b');assert.equal((await cloud.listGoals()).length,500);assert.equal(pages,2);
+});
+
+test('reenvio usa endpoint de confirmação, retorno público e não cria sessão',async()=>{
+ const calls=[];
+ const cloud=createCloud(config,async(url,options)=>{calls.push({url,options});return reply({});});
+ await cloud.resendConfirmation('a@example.com','https://example.com/app/');
+ assert.ok(calls[0].url.includes('/resend?redirect_to=https%3A%2F%2Fexample.com%2Fapp%2F'));
+ assert.equal(JSON.parse(calls[0].options.body).type,'signup');
+ assert.equal(JSON.parse(calls[0].options.body).email,'a@example.com');
+ assert.equal(cloud.user,null);
+});
+test('ações de e-mail recusam retorno ausente, HTTP ou localhost antes da rede',async()=>{
+ let calls=0;
+ const cloud=createCloud(config,async()=>{calls++;return reply({});});
+ for(const redirect of [undefined,'http://example.com/','https://localhost/','https://127.0.0.1/','https://[::1]/']){
+  await assert.rejects(cloud.signup('a','b',redirect));
+  await assert.rejects(cloud.recover('a',redirect));
+  await assert.rejects(cloud.resendConfirmation('a',redirect));
+ }
+ assert.equal(calls,0);
+});
+test('falhas de e-mail preservam causa e nunca viram sucesso',async()=>{
+ for(const [code,status] of [['email_address_not_authorized',403],['over_email_send_rate_limit',429],['unexpected_failure',500]]){
+  const cloud=createCloud(config,async()=>reply({error_code:code},status));
+  for(const send of [()=>cloud.signup('a','b','https://example.com/'),()=>cloud.recover('a','https://example.com/'),()=>cloud.resendConfirmation('a','https://example.com/')]){
+   await assert.rejects(send(),error=>error.code===(status===500?'email_send_failed':code));
+  }
+ }
 });

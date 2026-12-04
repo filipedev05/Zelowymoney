@@ -32,15 +32,27 @@ export function createCloud(config, request = fetch) {
     try { result = text ? JSON.parse(text) : null; } catch { throw new Error('Resposta inesperada do serviço.'); }
     if (!response.ok) {
       if (response.status === 401 && authenticated) { session = null; throw new Error('Sessão expirada. Entre novamente.'); }
-      if (response.status === 429) throw new Error('Muitas tentativas. Aguarde alguns minutos.');
+      if (response.status === 429) throw Object.assign(new Error(result?.error_code === 'over_email_send_rate_limit' ? 'O limite de envio de e-mails foi atingido. Aguarde e tente novamente; se persistir, entre em contato com o suporte.' : 'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.'), {code:result?.error_code || 'rate_limited'});
       if (path.includes('/auth/')) {
         if (result?.error_code === 'invalid_credentials' && path.includes('grant_type=password')) throw Object.assign(new Error('E-mail ou senha incorretos.'), {code:'invalid_credentials'});
-        if (result?.error_code === 'email_not_confirmed') throw new Error('Confirme seu e-mail antes de entrar.');
+        if (result?.error_code === 'email_not_confirmed') throw Object.assign(new Error('Confirme seu e-mail antes de entrar. Use “Reenviar confirmação de e-mail” se precisar de outro link.'), {code:'email_not_confirmed'});
+        if (result?.error_code === 'email_address_not_authorized') throw Object.assign(new Error('O envio de e-mails ainda não está disponível para este endereço. Entre em contato com o suporte da Zelowy Money.'), {code:'email_address_not_authorized'});
+        if (result?.error_code === 'email_address_invalid') throw new Error('Confira o endereço de e-mail informado.');
+        if (result?.error_code === 'weak_password') throw new Error('Escolha uma senha mais forte, com pelo menos 8 caracteres.');
+        if (result?.error_code === 'same_password') throw new Error('Escolha uma senha diferente da senha atual.');
+        if (response.status >= 500 && /\/auth\/v1\/(signup|recover|resend)/.test(path)) throw Object.assign(new Error('Não foi possível solicitar o e-mail agora. Tente novamente mais tarde; se persistir, entre em contato com o suporte.'), {code:'email_send_failed'});
         throw new Error('Não foi possível concluir. Confira e-mail, senha e confirmação de e-mail.');
       }
       throw new Error('Não foi possível salvar ou carregar os dados. Confira a configuração do banco e tente novamente.');
     }
     return result;
+  }
+  function emailRedirect(value) {
+    let target;
+    try { target = new URL(value); } catch { throw new Error('O endereço de retorno da autenticação não foi configurado.'); }
+    if (target.protocol !== 'https:' || target.username || target.password || /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(target.hostname)) throw new Error('Configure um endereço HTTPS público para retornar à Zelowy Money.');
+    target.hash = '';
+    return encodeURIComponent(target.href);
   }
   function setSession(data) {
     if (!data?.access_token || !data?.refresh_token || !data?.user?.id) throw new Error('Sessão inválida. Entre novamente.');
@@ -54,11 +66,14 @@ export function createCloud(config, request = fetch) {
     get user() { return session?.user || null; },
     async login(email,password) { return setSession(await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password}})); },
     async signup(email,password,redirect) {
-      const data = await call(`/auth/v1/signup?redirect_to=${encodeURIComponent(redirect)}`,{method:'POST',body:{email,password}});
+      const data = await call(`/auth/v1/signup?redirect_to=${emailRedirect(redirect)}`,{method:'POST',body:{email,password}});
       if (data?.access_token) return setSession(data);
       return null;
     },
-    async recover(email,redirect) { await call(`/auth/v1/recover?redirect_to=${encodeURIComponent(redirect)}`,{method:'POST',body:{email}}); },
+    async recover(email,redirect) { await call(`/auth/v1/recover?redirect_to=${emailRedirect(redirect)}`,{method:'POST',body:{email}}); },
+    async resendConfirmation(email,redirect) {
+      await call(`/auth/v1/resend?redirect_to=${emailRedirect(redirect)}`,{method:'POST',body:{type:'signup',email}});
+    },
     async acceptLink(hash) {
       const params = new URLSearchParams(hash.replace(/^#/,''));
       if (!params.get('access_token')) throw new Error('Link inválido ou expirado. Solicite outro.');

@@ -57,11 +57,14 @@ function showAuthScreen(screen, focus = true) {
   $('signup-screen').hidden = screen !== 'signup';
   $('password-form').hidden = screen !== 'recovery';
   $('recover-screen').hidden = screen !== 'recover';
+  $('resend-screen').hidden = screen !== 'resend';
   $('password').value = '';
   $('signup-password').value = '';
+  $('new-password').value = '';
+  $('confirm-new-password').value = '';
   authMessage('');
   cloudMessage('');
-  if (focus) $(screen === 'signup' ? 'signup-email' : screen === 'recovery' ? 'new-password' : screen === 'recover' ? 'recover-email' : 'email').focus();
+  if (focus) $(screen === 'resend' ? 'resend-email' : screen === 'signup' ? 'signup-email' : screen === 'recovery' ? 'new-password' : screen === 'recover' ? 'recover-email' : 'email').focus();
 }
 $('show-signup').onclick = () => showAuthScreen('signup');
 $('show-login').onclick = () => showAuthScreen('login');
@@ -94,7 +97,7 @@ async function action(task) {
     notify(error.message);
     authMessage(error.message);
     if (!cloud?.user) { resetGoalForm(); goals=[]; goalsReady=false; $('goals-status').textContent=''; resetEntryForm(); entries = []; ready = false; render(); showAccount(); }
-  } finally { busy = false; controls.forEach(c => c.disabled = false); updateLoginLimit(); }
+  } finally { busy = false; controls.forEach(c => c.disabled = false); updateLoginLimit(); updateEmailWait(); }
 }
 function render() {
   const monthly = entries.filter(e => e.date.startsWith($('month').value));
@@ -282,6 +285,31 @@ $('import').onchange = event => {
     } finally { event.target.value=''; }
   });
 };
+let resendAvailableAt = 0;
+function updateEmailWait() {
+  const seconds=Math.max(0,Math.ceil((resendAvailableAt-Date.now())/1000));
+  $('resend-submit').disabled=busy || seconds>0;
+  $('resend-submit').textContent=seconds>0 ? `Aguarde ${seconds}s para reenviar` : 'Reenviar confirmação';
+}
+function openResend() {
+  $('resend-email').value=$('email').value.trim() || $('signup-email').value.trim();
+  $('resend-message').textContent='';
+  showAuthScreen('resend');updateEmailWait();
+}
+$('show-resend').onclick=openResend;
+$('confirmation-resend').onclick=()=>{$('email-confirmation').close();openResend();};
+$('resend-back').onclick=()=>showAuthScreen('login');
+$('resend-form').onsubmit=event=>{
+  event.preventDefault();
+  action(async()=>{
+    if(Date.now()<resendAvailableAt)throw new Error('Aguarde antes de solicitar outro link.');
+    $('resend-message').textContent='';
+    await cloud.resendConfirmation($('resend-email').value.trim(),redirect);
+    resendAvailableAt=Date.now()+60000;
+    $('resend-message').textContent='Se houver um cadastro pendente para este e-mail, você receberá um novo link de confirmação. Confira também a pasta de spam.';
+    authMessage('');
+  });
+};
 const redirect = supabaseConfig.authRedirectUrl;
 $('auth-form').onsubmit = event => {
   event.preventDefault();
@@ -290,6 +318,7 @@ $('auth-form').onsubmit = event => {
     try { await cloud.login($('email').value.trim(),$('password').value); }
     catch (error) {
       if (error.code === 'invalid_credentials') { loginLimit.fail(); $('password').value=''; }
+      if (error.code === 'email_not_confirmed') $('resend-email').value=$('email').value.trim();
       throw error;
     }
     loginLimit.reset(); $('password').value=''; showAccount(); await refresh();
@@ -303,6 +332,7 @@ $('signup-form').onsubmit = event => {
     $('signup-password').value='';
     if (cloud.user) { showAccount(); await refresh(); }
     else {
+      resendAvailableAt=Date.now()+60000;
       $('email').value = email;
       showAuthScreen('login', false);
       authMessage('Confirme sua conta pelo link recebido no e-mail antes de entrar.');
@@ -330,6 +360,7 @@ $('recover-form').onsubmit = event => {
 $('password-form').onsubmit = event => {
   event.preventDefault();
   action(async () => {
+    if ($('new-password').value !== $('confirm-new-password').value) throw new Error('As senhas não coincidem. Digite a mesma senha nos dois campos.');
     await cloud.updatePassword($('new-password').value); $('new-password').value='';
     loginLimit.reset();
     await cloud.logout().catch(() => {});
@@ -543,7 +574,7 @@ $('entry-form').addEventListener('input',renderCreditPreview);
 syncCreditForm();
 
 $('reload').onclick = () => action(refresh);
-setInterval(updateLoginLimit, 1000);
+setInterval(()=>{updateLoginLimit();updateEmailWait();}, 1000);
 window.addEventListener('storage', updateLoginLimit);
 updateLoginLimit();
 render();
@@ -553,7 +584,7 @@ action(async () => {
   if (hash) history.replaceState(null,'',location.pathname+location.search);
   cloud=createCloud(supabaseConfig);
   if (hash) {
-    if (new URLSearchParams(hash.slice(1)).has('error')) throw new Error('Link inválido ou expirado. Solicite outro.');
+    if (new URLSearchParams(hash.slice(1)).has('error')) throw new Error('Link inválido ou expirado. Solicite outro em “Reenviar confirmação de e-mail” ou “Esqueci a senha”.');
     await cloud.acceptLink(hash);
     if (new URLSearchParams(hash.slice(1)).get('type') === 'recovery') {
       showAuthScreen('recovery');

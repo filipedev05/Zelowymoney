@@ -14,6 +14,7 @@
 <button id="login-submit" class="primary" type="submit">Entrar</button>
 <p id="login-limit-message" role="status" aria-live="polite"></p>
 <button id="recover" class="auth-link" type="button">Esqueci a senha</button>
+<button id="show-resend" class="auth-link" type="button">Reenviar confirmação de e-mail</button>
 </form>
 <p class="auth-switch">Ainda não tem conta? <button id="show-signup" class="auth-link" type="button">Criar conta</button></p>
 </div>
@@ -35,14 +36,23 @@
 <div id="recover-sent" hidden role="status"><h2>Confira seu e-mail</h2><p>Se houver uma conta com esse e-mail, você receberá um link para criar uma nova senha. Confira também o spam ou lixo eletrônico.</p></div>
 <button id="recover-back" class="auth-link" type="button">Voltar para entrar</button>
 </div>
-<form id="password-form" hidden><h1>Redefina sua senha</h1><label>Nova senha<input id="new-password" type="password" autocomplete="new-password" minlength="8" required></label><button class="primary">Salvar nova senha</button></form>
+<div id="resend-screen" hidden>
+<h1>Reenviar confirmação</h1>
+<p>Informe o e-mail usado no cadastro para solicitar outro link de ativação.</p>
+<form id="resend-form"><label>E-mail<input id="resend-email" type="email" autocomplete="email" maxlength="254" required></label><button id="resend-submit" class="primary" type="submit">Reenviar confirmação</button></form>
+<p id="resend-message" role="status" aria-live="polite"></p>
+<p>Confira o spam e procure por Zelowy Money. Use o link mais recente. Se ainda não receber a mensagem, aguarde alguns minutos antes de tentar novamente.</p>
+<button id="resend-back" class="auth-link" type="button">Voltar para entrar</button>
+</div>
+<form id="password-form" hidden><h1>Redefina sua senha</h1><label>Nova senha<input id="new-password" type="password" autocomplete="new-password" minlength="8" required></label><label>Confirme a nova senha<input id="confirm-new-password" type="password" autocomplete="new-password" minlength="8" required></label><button class="primary">Salvar nova senha</button></form>
 <p id="auth-message" role="status" aria-live="polite"></p>
 </section>
 <dialog id="email-confirmation" aria-labelledby="confirmation-title" aria-describedby="confirmation-description">
 <h2 id="confirmation-title">Confirme sua conta pelo e-mail</h2>
 <p id="confirmation-description">Antes de entrar na plataforma, abra o e-mail de confirmação em <strong id="confirmation-email"></strong> e clique no link para ativar sua conta.</p>
-<p>Não encontrou a mensagem? Confira também a pasta de spam ou lixo eletrônico.</p>
+<p>Não encontrou a mensagem? Confira também a pasta de spam ou lixo eletrônico. Você pode solicitar outro link na tela de entrada.</p>
 <form method="dialog"><button class="primary" autofocus>Entendi</button></form>
+<button id="confirmation-resend" type="button">Solicitar outro link</button>
 </dialog>
 <dialog id="purchase-dialog" aria-labelledby="purchase-title"><h2 id="purchase-title">Detalhes da compra</h2><div id="purchase-detail"></div><form method="dialog"><button class="primary">Fechar</button></form></dialog><div id="account" hidden><span id="user-email"></span><button id="reload" type="button">Atualizar registros</button><button id="logout" type="button">Sair</button></div>
 <p id="cloud-status" role="status" aria-live="polite"></p>
