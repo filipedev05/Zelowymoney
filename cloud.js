@@ -88,6 +88,16 @@ export function createCloud(config, request = fetch) {
       try { if (session) await call('/auth/v1/logout',{method:'POST',authenticated:true}); }
       finally { session = null; }
     },
+    async exportAccountBackup() {
+      requireUser();
+      return call('/rest/v1/rpc/export_account_backup',{method:'POST',authenticated:true,body:{}});
+    },
+    async restoreAccountBackup(backup) {
+      requireUser();
+      const data=await call('/rest/v1/rpc/restore_account_backup',{method:'POST',authenticated:true,body:{p_backup:backup}});
+      if(!data||!['entries_added','goals_added','entries_skipped','goals_skipped'].every(k=>Number.isInteger(data[k])&&data[k]>=0))throw new Error('Não foi possível confirmar a restauração. Atualize os registros antes de repetir.');
+      return data;
+    },
     async listGoals() {
       const user = requireUser();
       const all = [];

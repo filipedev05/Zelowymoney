@@ -1,3 +1,4 @@
+import {validateBackup, encryptBackup, decryptBackup} from './backup.js';
 import {calculateInstallments, buildCreditEntries} from './installments.js';
 import {categories, entryCategories, validateEntry, summarize, parseAmount, categoryTotals, monthlyEvolution} from './finance.js';
 const $ = id => document.getElementById(id);
@@ -68,8 +69,12 @@ function showAuthScreen(screen, focus = true) {
 }
 $('show-signup').onclick = () => showAuthScreen('signup');
 $('show-login').onclick = () => showAuthScreen('login');
+function clearBackupPasswords() {
+  for(const id of ['backup-password','backup-password-confirm','restore-password'])$(id).value='';
+}
 function showAccount() {
   const logged = Boolean(cloud?.user);
+  if(!logged){clearBackupPasswords();$('restore-file').value='';$('backup-status').textContent='';}
   $('auth-panel').hidden = logged;
   $('dashboard').hidden = !logged;
   $('account').hidden = !logged;
@@ -258,6 +263,46 @@ function download(raw,name) {
   const a=document.createElement('a'); a.href=url; a.download=name; a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+
+async function backupAction(task) {
+  return action(async()=>{
+    $('backup-status').textContent='';
+    try { await task(); }
+    catch(error) { $('backup-status').textContent=error.message; throw error; }
+    finally { clearBackupPasswords(); }
+  });
+}
+$('complete-backup-form').onsubmit=event=>{
+  event.preventDefault();
+  backupAction(async()=>{
+    if($('backup-password').value!==$('backup-password-confirm').value)throw new Error('As senhas do backup não coincidem.');
+    $('backup-status').textContent='Preparando e protegendo sua cópia…';
+    const backup=validateBackup(await cloud.exportAccountBackup(),cloud.user.id);
+    const encrypted=await encryptBackup(backup,$('backup-password').value);
+    download(encrypted,`zelowy-money-backup-${localDate}.json`);
+    $('backup-status').textContent=`Download solicitado: ${backup.entries.length} lançamentos e ${backup.goals.length} metas. Confira o arquivo na pasta de downloads e guarde-o com segurança.`;
+  });
+};
+$('complete-restore-form').onsubmit=event=>{
+  event.preventDefault();
+  backupAction(async()=>{
+    const file=$('restore-file').files[0];
+    if(!file)throw new Error('Selecione o arquivo do backup.');
+    if(file.size>10*1024*1024)throw new Error('Arquivo muito grande (máximo de 10 MB).');
+    $('backup-status').textContent='Abrindo e conferindo o backup…';
+    const backup=validateBackup(await decryptBackup(await file.text(),$('restore-password').value),cloud.user.id);
+    const date=new Date(backup.exported_at).toLocaleString('pt-BR');
+    if(!confirm(`Backup de ${date}: ${backup.entries.length} lançamentos e ${backup.goals.length} metas. Adicionar somente registros ausentes, mantendo os atuais?`)){
+      $('backup-status').textContent='Restauração cancelada. Nenhum dado foi alterado.';return;
+    }
+    const result=await cloud.restoreAccountBackup(backup);
+    $('restore-file').value='';
+    try { await refresh(); }
+    catch { $('backup-status').textContent='O servidor confirmou a restauração, mas a tela não pôde ser atualizada. Clique em Atualizar registros.';return; }
+    $('backup-status').textContent=`Restauração concluída: ${result.entries_added} lançamentos e ${result.goals_added} metas adicionados. ${result.entries_skipped+result.goals_skipped} registros de lançamentos, metas ou compras já existentes foram preservados.`;
+  });
+};
+
 $('export').onclick = () => action(async () => {
   await refresh();
   download(JSON.stringify(entries,null,2),`controle-financeiro-${localDate}.json`);

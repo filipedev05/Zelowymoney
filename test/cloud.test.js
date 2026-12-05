@@ -172,3 +172,19 @@ test('falhas de e-mail preservam causa e nunca viram sucesso',async()=>{
   }
  }
 });
+
+test('backup completo exige sessão e usa RPC autenticada',async()=>{
+ const calls=[];
+ const cloud=createCloud(config,async(url,options)=>{calls.push({url,options});return reply(url.includes('/token')?session:url.includes('/export_account_backup')?{format:'zelowy-account-backup'}:{entries_added:1,goals_added:1,entries_skipped:0,goals_skipped:0});});
+ await assert.rejects(cloud.exportAccountBackup(),/Entre/);
+ await assert.rejects(cloud.restoreAccountBackup({}),/Entre/);
+ assert.equal(calls.length,0);
+ await cloud.login('a','b');
+ await cloud.exportAccountBackup();
+ assert.equal(calls[1].options.headers.Authorization,'Bearer access');
+ assert.ok(calls[1].url.endsWith('/rpc/export_account_backup'));
+ const backup={version:1};
+ const result=await cloud.restoreAccountBackup(backup);
+ assert.equal(result.entries_added,1);
+ assert.deepEqual(JSON.parse(calls[2].options.body),{p_backup:backup});
+});

@@ -1,6 +1,6 @@
 import http from 'node:http';
 import {readFile} from 'node:fs/promises';
-const files = {'/installments.js':'installments.js','/assets/zm-mark.png':'assets/zm-mark.png','/goals.js':'goals.js','/login-limit.js':'login-limit.js','/':'index.html','/index.html':'index.html','/app.js':'app.js','/finance.js':'finance.js','/style.css':'style.css','/cloud.js':'cloud.js','/config.js':'config.js'};
+const files = {'/backup.js':'backup.js','/installments.js':'installments.js','/assets/zm-mark.png':'assets/zm-mark.png','/goals.js':'goals.js','/login-limit.js':'login-limit.js','/':'index.html','/index.html':'index.html','/app.js':'app.js','/finance.js':'finance.js','/style.css':'style.css','/cloud.js':'cloud.js','/config.js':'config.js'};
 const types = {png:'image/png',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',css:'text/css; charset=utf-8'};
 const server = http.createServer(async (req,res) => {
   const file = files[new URL(req.url,'http://localhost').pathname];

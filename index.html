@@ -90,5 +90,25 @@
 <p id="distribution-caption"></p><div id="pie-chart"></div><div id="breakdown" aria-live="polite"></div></section>
 <section class="panel breakdown" aria-labelledby="evolution-title"><h2 id="evolution-title">Evolução de receitas e despesas</h2><p>Últimos 12 meses até o período selecionado. Meses sem lançamentos aparecem zerados.</p><div class="chart-key"><span class="positive">● Receitas</span><span class="negative">● Despesas</span></div><div id="evolution-chart"></div><details><summary>Ver valores por mês</summary><div class="table-scroll"><table><caption>Receitas e despesas mensais</caption><thead><tr><th scope="col">Mês</th><th scope="col">Receitas</th><th scope="col">Despesas</th></tr></thead><tbody id="evolution-table"></tbody></table></div></details></section>
 </div>
+<section class="panel" aria-labelledby="backup-title">
+<h2 id="backup-title">Segurança e recuperação dos seus dados</h2>
+<p>Baixe uma cópia completa dos seus lançamentos, compras parceladas e metas. Guarde o arquivo fora deste dispositivo, em um local privado, e faça uma nova cópia após alterações importantes.</p>
+<p class="notice">O backup completo é protegido por uma senha que você escolhe. Ela não é enviada ao servidor e não pode ser recuperada pela Zelowy Money. Guarde-a em um gerenciador de senhas. Este recurso é manual e não substitui o backup do banco da plataforma.</p>
+<div class="goals-layout">
+<form id="complete-backup-form"><h3>Baixar backup completo</h3>
+<label>Senha para proteger o arquivo<input id="backup-password" type="password" minlength="10" maxlength="1024" autocomplete="new-password" required></label>
+<label>Confirme a senha do arquivo<input id="backup-password-confirm" type="password" minlength="10" maxlength="1024" autocomplete="new-password" required></label>
+<p class="muted">Use uma senha forte com pelo menos 10 caracteres. Pode ser diferente da senha de acesso à conta.</p>
+<button class="primary" type="submit">Baixar backup protegido</button>
+</form>
+<form id="complete-restore-form"><h3>Restaurar um backup completo</h3>
+<label>Arquivo de backup protegido<input id="restore-file" type="file" accept=".json,application/json" required></label>
+<label>Senha usada para proteger o arquivo<input id="restore-password" type="password" maxlength="1024" autocomplete="off" required></label>
+<p class="muted">Restaure na mesma conta que criou o backup. Apenas registros ausentes serão adicionados. Os registros atuais não serão apagados nem substituídos; alterações posteriores ao backup serão mantidas. Se uma compra parcelada já existir, todas as parcelas dessa compra no arquivo serão ignoradas para evitar duplicação.</p>
+<button type="submit">Conferir e restaurar backup</button>
+</form></div>
+<p id="backup-status" role="status" aria-live="polite"></p>
+<details><summary>Sobre os arquivos antigos de exportação</summary><p>Os botões de exportação de lançamentos e metas geram arquivos JSON sem senha. Eles continuam disponíveis para compatibilidade. Para proteger uma cópia completa da conta, use “Baixar backup protegido”.</p></details>
+</section>
 </div><footer>Zelowy Money · Seu dinheiro, seu controle.</footer>
 </main></body></html>
