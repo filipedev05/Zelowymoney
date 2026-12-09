@@ -1,3 +1,4 @@
+import {validateRecurring, recurringDate, recurringState} from './recurring.js';
 import {validateBackup, encryptBackup, decryptBackup} from './backup.js';
 import {calculateInstallments, buildCreditEntries} from './installments.js';
 import {categories, entryCategories, validateEntry, summarize, parseAmount, categoryTotals, monthlyEvolution} from './finance.js';
@@ -21,6 +22,9 @@ let ready = false;
 let entries = [];
 let goals = [];
 let goalsReady = false;
+let recurringRules=[];
+let recurringReady=false;
+let editingRecurringId=null;
 let editingGoalId = null;
 let editingId = null;
 let editingPurchaseId = null;
@@ -74,7 +78,7 @@ function clearBackupPasswords() {
 }
 function showAccount() {
   const logged = Boolean(cloud?.user);
-  if(!logged){clearBackupPasswords();$('restore-file').value='';$('backup-status').textContent='';}
+  if(!logged){recurringRules=[];recurringReady=false;resetRecurringForm();$('recurring-status').textContent='';clearBackupPasswords();$('restore-file').value='';$('backup-status').textContent='';}
   $('auth-panel').hidden = logged;
   $('dashboard').hidden = !logged;
   $('account').hidden = !logged;
@@ -83,6 +87,7 @@ function showAccount() {
 async function refresh() {
   ready = false;
   cloudMessage('Carregando registros…');
+  await refreshRecurring();
   const next = await cloud.list();
   entries = next.map(validateEntry);
   ready = true;
@@ -102,7 +107,7 @@ async function action(task) {
     notify(error.message);
     authMessage(error.message);
     if (!cloud?.user) { resetGoalForm(); goals=[]; goalsReady=false; $('goals-status').textContent=''; resetEntryForm(); entries = []; ready = false; render(); showAccount(); }
-  } finally { busy = false; controls.forEach(c => c.disabled = false); updateLoginLimit(); updateEmailWait(); }
+  } finally { busy = false; controls.forEach(c => c.disabled = false); updateLoginLimit(); updateEmailWait(); syncRecurringForm(); }
 }
 function render() {
   const monthly = entries.filter(e => e.date.startsWith($('month').value));
@@ -119,6 +124,7 @@ function render() {
     const title = document.createElement('strong'); title.textContent = e.description;
     const detail = document.createElement('small'); detail.textContent = `${e.category} · ${e.date.split('-').reverse().join('/')}`;
     if(e.credit)detail.textContent+=' · Cartão · Parcela '+e.credit.number+'/'+e.credit.count;
+    if(e.recurring_id)detail.textContent+=' · Despesa recorrente';
     info.append(title,detail);
     const amount = document.createElement('strong'); amount.className = e.type === 'income' ? 'positive' : 'negative'; amount.textContent = `${e.type === 'income' ? '+' : '−'} ${money(e.amount)}`;
     const remove = document.createElement('button'); remove.className='delete'; remove.textContent='×'; remove.setAttribute('aria-label',`Excluir ${e.description}`);
@@ -127,7 +133,7 @@ function render() {
         await cloud.removeCreditPurchase(e.credit.purchase_id);entries=entries.filter(item=>item.credit?.purchase_id!==e.credit.purchase_id);
         if(editingPurchaseId===e.credit.purchase_id)resetEntryForm();render();cloudMessage('Compra e parcelas excluídas.');
       });return;
-    } if (confirm(`Excluir “${e.description}”?`)) action(async () => { await cloud.remove(e.id); entries = entries.filter(item => item.id !== e.id); if (editingId === e.id) resetEntryForm(); render(); cloudMessage('Registro excluído.'); }); };
+    } if (confirm(e.recurring_id ? `Excluir apenas este lançamento de “${e.description}”? A programação continuará ativa.` : `Excluir “${e.description}”?`)) action(async () => { await cloud.remove(e.id); entries = entries.filter(item => item.id !== e.id); if (editingId === e.id) resetEntryForm(); render(); cloudMessage('Registro excluído.'); }); };
     const edit = document.createElement('button'); edit.type='button'; edit.textContent='Editar'; edit.className='edit-entry'; edit.setAttribute('aria-label',`Editar ${e.description}`);
     edit.onclick = () => {
       if (busy) return;
@@ -141,7 +147,7 @@ function render() {
       $('entry-title').textContent = 'Editar movimentação';
       $('save-entry').textContent = 'Salvar alterações';
       $('cancel-edit').hidden = false;
-      notify('Altere os campos e clique em Salvar alterações.');
+      notify(e.recurring_id?'Você está editando somente este lançamento. A programação dos próximos permanece igual.':'Altere os campos e clique em Salvar alterações.');
       form.scrollIntoView({behavior:'smooth', block:'center'});
       form.elements.description.focus({preventScroll:true});
     };
@@ -153,6 +159,7 @@ function render() {
   }
   renderCharts(monthly);
   renderGoals();
+  renderRecurring();
 }
 function resetEntryForm() {
   editingId = null;editingPurchaseId=null;pendingPurchaseId=null;
@@ -280,7 +287,7 @@ $('complete-backup-form').onsubmit=event=>{
     const backup=validateBackup(await cloud.exportAccountBackup(),cloud.user.id);
     const encrypted=await encryptBackup(backup,$('backup-password').value);
     download(encrypted,`zelowy-money-backup-${localDate}.json`);
-    $('backup-status').textContent=`Download solicitado: ${backup.entries.length} lançamentos e ${backup.goals.length} metas. Confira o arquivo na pasta de downloads e guarde-o com segurança.`;
+    $('backup-status').textContent=`Download solicitado: ${backup.entries.length} lançamentos, ${backup.goals.length} metas e ${backup.recurring?.length||0} recorrências. Confira o arquivo na pasta de downloads e guarde-o com segurança.`;
   });
 };
 $('complete-restore-form').onsubmit=event=>{
@@ -292,14 +299,14 @@ $('complete-restore-form').onsubmit=event=>{
     $('backup-status').textContent='Abrindo e conferindo o backup…';
     const backup=validateBackup(await decryptBackup(await file.text(),$('restore-password').value),cloud.user.id);
     const date=new Date(backup.exported_at).toLocaleString('pt-BR');
-    if(!confirm(`Backup de ${date}: ${backup.entries.length} lançamentos e ${backup.goals.length} metas. Adicionar somente registros ausentes, mantendo os atuais?`)){
+    if(!confirm(`Backup de ${date}: ${backup.entries.length} lançamentos, ${backup.goals.length} metas e ${backup.recurring?.length||0} recorrências. Adicionar somente registros ausentes, mantendo os atuais?`)){
       $('backup-status').textContent='Restauração cancelada. Nenhum dado foi alterado.';return;
     }
     const result=await cloud.restoreAccountBackup(backup);
     $('restore-file').value='';
     try { await refresh(); }
     catch { $('backup-status').textContent='O servidor confirmou a restauração, mas a tela não pôde ser atualizada. Clique em Atualizar registros.';return; }
-    $('backup-status').textContent=`Restauração concluída: ${result.entries_added} lançamentos e ${result.goals_added} metas adicionados. ${result.entries_skipped+result.goals_skipped} registros de lançamentos, metas ou compras já existentes foram preservados.`;
+    $('backup-status').textContent=`Restauração concluída: ${result.entries_added} lançamentos, ${result.goals_added} metas e ${result.recurring_added||0} recorrências adicionados. ${result.entries_skipped+result.goals_skipped} registros de lançamentos, metas ou compras já existentes foram preservados.`;
   });
 };
 
@@ -418,6 +425,98 @@ $('logout').onclick = () => action(async () => {
   try { await cloud.logout(); }
   finally { resetGoalForm(); goals=[]; goalsReady=false; $('goals-status').textContent=''; resetEntryForm(); entries=[]; ready=false; render(); showAuthScreen('login'); showAccount(); notify(''); cloudMessage('Você saiu. Entre novamente para acessar os dados.'); }
 });
+
+function recurringMessage(text){$('recurring-message').textContent=text;}
+function syncRecurringForm(){
+  const f=$('recurring-form').elements;
+  f.frequency.disabled=busy||Boolean(editingRecurringId);
+  f.start_date.disabled=busy||Boolean(editingRecurringId);
+}
+function resetRecurringForm(){
+  editingRecurringId=null;
+  $('recurring-form').reset();
+  $('recurring-form').elements.start_date.value=localDate;
+  $('recurring-form-title').textContent='Nova despesa recorrente';
+  $('recurring-save').textContent='Criar recorrência';
+  $('recurring-cancel').hidden=true;
+  recurringMessage('');$('recurring-preview').textContent='';syncRecurringForm();
+}
+function recurringPreview(){
+  const f=$('recurring-form').elements;
+  try{
+    const next=Array.from({length:3},(_,i)=>recurringDate(f.start_date.value,f.frequency.value,i)).filter(d=>d&&(!f.end_date.value||d<=f.end_date.value));
+    $('recurring-preview').textContent='Primeiras datas da programação: '+next.map(d=>d.split('-').reverse().join('/')).join(', ')+'.';
+  }catch{$('recurring-preview').textContent='Informe a data inicial para conferir a programação.';}
+}
+async function refreshRecurring(){
+  recurringReady=false;
+  $('recurring-status').textContent='Conferindo despesas recorrentes…';
+  try{
+    const result=await cloud.generateRecurring();
+    recurringRules=(await cloud.listRecurring()).map(validateRecurring);
+    recurringReady=true;
+    $('recurring-status').textContent=(result.generated?result.generated+' despesa(s) recorrente(s) lançada(s). ':'')+(result.remaining?'Ainda há vencimentos pendentes. Clique em Atualizar registros para continuar.':'Programações atualizadas.');
+  }catch(error){
+    recurringRules=[];
+    $('recurring-status').textContent='Não foi possível atualizar as recorrências. Clique em Atualizar registros para tentar novamente.';
+    if(!cloud?.user)throw error;
+  }
+  renderRecurring();
+}
+function renderRecurring(){
+  const host=$('recurring-list');host.replaceChildren();
+  if(!recurringReady)return;
+  if(!recurringRules.length){const p=document.createElement('p');p.textContent='Nenhuma despesa recorrente cadastrada.';host.append(p);return;}
+  for(const rule of recurringRules){
+    const box=document.createElement('article');box.className='goal-card';
+    const title=document.createElement('h3');title.textContent=rule.description;
+    const detail=document.createElement('p');
+    detail.textContent=money(rule.amount)+' · '+({weekly:'Semanal',monthly:'Mensal',yearly:'Anual'}[rule.frequency])+' · '+rule.category;
+    const state=recurringState(rule,localDate),status=document.createElement('p');
+    status.textContent=state.label+(state.next?' · Próximo vencimento: '+state.next.split('-').reverse().join('/'):'')+(rule.end_date?' · Término: '+rule.end_date.split('-').reverse().join('/'):'');
+    const edit=document.createElement('button');edit.type='button';edit.textContent='Editar programação';
+    edit.onclick=()=>{
+      if(busy)return;
+      editingRecurringId=rule.id;const f=$('recurring-form').elements;
+      for(const key of ['description','category','frequency','start_date'])f[key].value=rule[key];
+      f.amount.value=(rule.amount/100).toFixed(2).replace('.',',');f.end_date.value=rule.end_date||'';
+      $('recurring-form-title').textContent='Editar despesa recorrente';$('recurring-save').textContent='Salvar programação';$('recurring-cancel').hidden=false;
+      recurringMessage('As alterações valem somente para lançamentos ainda não gerados.');syncRecurringForm();recurringPreview();
+      $('recurring-form').scrollIntoView({behavior:'smooth',block:'center'});f.description.focus({preventScroll:true});
+    };
+    const toggle=document.createElement('button');toggle.type='button';toggle.textContent=rule.active?'Pausar':'Retomar';
+    toggle.onclick=()=>{
+      if(busy)return;
+      if(!confirm(rule.active?'Pausar os próximos lançamentos? As despesas já criadas serão mantidas.':'Retomar a programação? Vencimentos anteriores a hoje não serão gerados.'))return;
+      action(async()=>{
+        await cloud.saveRecurring({...rule,active:!rule.active},true);
+        if(editingRecurringId===rule.id)resetRecurringForm();
+        await refresh();
+      });
+    };
+    const actions=document.createElement('div');actions.className='goal-actions';actions.append(edit,toggle);
+    box.append(title,detail,status,actions);host.append(box);
+  }
+}
+for(const category of entryCategories('expense'))$('recurring-category').add(new Option(category,category));
+$('recurring-cancel').onclick=resetRecurringForm;
+$('recurring-form').addEventListener('input',recurringPreview);
+resetRecurringForm();
+$('recurring-form').onsubmit=event=>{
+  event.preventDefault();
+  action(async()=>{
+    try{
+      if(!recurringReady)throw new Error('Atualize os registros antes de alterar recorrências.');
+      const f=$('recurring-form').elements;
+      const old=recurringRules.find(r=>r.id===editingRecurringId);
+      const rule=validateRecurring({id:editingRecurringId||crypto.randomUUID(),description:f.description.value,amount:parseAmount(f.amount.value),category:f.category.value,frequency:f.frequency.value,start_date:f.start_date.value,end_date:f.end_date.value||null,active:old?.active??true,next_index:old?.next_index||0});
+      if(!confirm(editingRecurringId?'Salvar as alterações nos próximos lançamentos ainda não gerados?':'Criar esta programação? Vencimentos até hoje serão lançados ao atualizar, incluindo datas passadas.'))return;
+      await cloud.saveRecurring(rule,Boolean(editingRecurringId));
+      resetRecurringForm();await refresh();recurringMessage('Programação salva. Confira os lançamentos nos respectivos períodos.');
+    }catch(error){recurringMessage(error.message);throw error;}
+  });
+};
+
 function goalMessage(text) { $('goal-message').textContent = text; }
 function syncGoalForm() {
   const form=$('goal-form');

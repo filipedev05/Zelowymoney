@@ -8,6 +8,12 @@ Aplicação web para organizar receitas e despesas, acompanhar o saldo mensal e 
 
 [Acessar a aplicação](https://filipedev05.github.io/Zelowymoney/)
 
+## Despesas recorrentes
+
+Programe despesas semanais, mensais e anuais, com início e término opcional. Os vencimentos pendentes são gerados ao abrir ou atualizar a plataforma, sem duplicação. É possível editar valores futuros, pausar e retomar, mantendo o histórico e os backups completos.
+
+[Veja o funcionamento das despesas recorrentes](docs/despesas-recorrentes.md).
+
 ## Introdução
 
 O acompanhamento das movimentações financeiras ajuda a entender hábitos de consumo e a planejar os próximos meses. A Zelowy Money reúne o registro de entradas e saídas, os indicadores mensais e os gráficos em uma interface acessível pelo navegador, tanto no computador quanto no celular.

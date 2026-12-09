@@ -70,6 +70,28 @@
 <div id="credit-preview" role="status" aria-live="polite"></div></fieldset>
 <label>Categoria<select name="category" id="category"></select></label><button id="save-entry" type="submit" class="primary">+ Adicionar movimentação</button><button id="cancel-edit" type="button" hidden>Cancelar edição</button><p id="message" role="status" aria-live="polite"></p></form></section>
 <section class="panel transactions"><div class="section-title"><h2>Movimentações</h2><span id="count" class="pill">0 registros</span></div><label class="search">Buscar neste mês<input id="search" type="search" placeholder="Descrição ou categoria"></label><div id="entries"></div><div class="backup"><button id="export" type="button">Exportar backup da conta</button><button id="export-local" type="button">Exportar dados antigos deste navegador</button><label class="import">Importar backup<input id="import" type="file" accept="application/json,.json"></label></div></section></div>
+<section class="panel" aria-labelledby="recurring-title">
+<h2 id="recurring-title">Despesas recorrentes</h2>
+<p>Programe aluguel, internet e assinaturas. A plataforma cria despesas até a data atual ao abrir ou atualizar os registros; não faz pagamentos nem gera lançamentos enquanto o site está fechado.</p>
+<div class="goals-layout"><form id="recurring-form">
+<h3 id="recurring-form-title">Nova despesa recorrente</h3>
+<label>Descrição<input name="description" maxlength="120" placeholder="Ex.: Internet de casa" required></label>
+<label>Valor de cada lançamento (R$)<input name="amount" inputmode="decimal" placeholder="0,00" required></label>
+<label>Categoria<select id="recurring-category" name="category"></select></label>
+<label>Frequência<select name="frequency"><option value="monthly">Mensal</option><option value="weekly">Semanal</option><option value="yearly">Anual</option></select></label>
+<div class="form-row"><label>Primeiro vencimento<input name="start_date" type="date" min="2000-01-01" max="9999-12-31" required></label><label>Término (opcional)<input name="end_date" type="date" min="2000-01-01" max="9999-12-31"></label></div>
+<p class="muted">A data de término inclui esse dia. Em meses curtos, usamos o último dia disponível. Para mudar o início ou a frequência de uma recorrência existente, pause-a e crie outra.</p>
+<p id="recurring-preview" role="status" aria-live="polite"></p>
+<button id="recurring-save" class="primary" type="submit">Criar recorrência</button>
+<button id="recurring-cancel" type="button" hidden>Cancelar edição</button>
+<p id="recurring-message" role="status" aria-live="polite"></p>
+</form><div>
+<p id="recurring-status" role="status" aria-live="polite"></p>
+<p class="muted">Editar a programação não altera despesas já lançadas. Para parar os próximos lançamentos, pause a recorrência. Ao retomar, os vencimentos anteriores a hoje serão ignorados.</p>
+<div id="recurring-list"></div>
+</div></div>
+</section>
+
 <section class="panel goals-panel" aria-labelledby="goals-title">
 <h2 id="goals-title">Minhas metas</h2><p>Defina seu teto de gastos do mês ou planeje quanto deseja juntar para um objetivo.</p>
 <div class="goals-layout"><form id="goal-form">
@@ -92,7 +114,7 @@
 </div>
 <section class="panel" aria-labelledby="backup-title">
 <h2 id="backup-title">Segurança e recuperação dos seus dados</h2>
-<p>Baixe uma cópia completa dos seus lançamentos, compras parceladas e metas. Guarde o arquivo fora deste dispositivo, em um local privado, e faça uma nova cópia após alterações importantes.</p>
+<p>Baixe uma cópia completa dos seus lançamentos, compras parceladas, metas e despesas recorrentes. Guarde o arquivo fora deste dispositivo, em um local privado, e faça uma nova cópia após alterações importantes.</p>
 <p class="notice">O backup completo é protegido por uma senha que você escolhe. Ela não é enviada ao servidor e não pode ser recuperada pela Zelowy Money. Guarde-a em um gerenciador de senhas. Este recurso é manual e não substitui o backup do banco da plataforma.</p>
 <div class="goals-layout">
 <form id="complete-backup-form"><h3>Baixar backup completo</h3>

@@ -35,3 +35,13 @@ test('limita trabalho criptográfico e recusa formatos incompatíveis',async()=>
  await assert.rejects(decryptBackup(JSON.stringify(raw),'Senha suficiente 123!'),/backup completo/);
  await assert.rejects(decryptBackup('{}','Senha suficiente 123!'));
 });
+
+test('backup v2 inclui agenda e vínculo e continua aceitando v1',()=>{
+ const rule={id:'aabb0000-0000-4000-8000-000000000005',description:'Internet',amount:10000,category:'Assinaturas e serviços',frequency:'monthly',start_date:'2026-12-05',end_date:null,active:true,next_index:1};
+ const row={...entry,type:'expense',category:'Assinaturas e serviços',recurring_id:rule.id,recurring_date:'2026-12-05'};
+ const value={...backup,version:2,entries:[row],recurring:[rule]};
+ const result=validateBackup(value,user);
+ assert.equal(result.recurring.length,1);assert.equal(result.entries[0].recurring_id,rule.id);
+ assert.throws(()=>validateBackup({...value,recurring:[]},user));
+ assert.equal(validateBackup(backup,user).version,1);
+});

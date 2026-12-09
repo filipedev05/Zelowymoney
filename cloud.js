@@ -60,7 +60,7 @@ export function createCloud(config, request = fetch) {
     return session.user;
   }
   function requireUser() { if (!session) throw new Error('Entre na sua conta para continuar.'); return session.user.id; }
-  function fields(e) { return {id:e.id,description:e.description,type:e.type,amount:e.amount,category:e.category,date:e.date,...(e.credit?{credit:e.credit}:{})}; }
+  function fields(e) { return {id:e.id,description:e.description,type:e.type,amount:e.amount,category:e.category,date:e.date,...(e.credit?{credit:e.credit}:{}),...(e.recurring_id?{recurring_id:e.recurring_id,recurring_date:e.recurring_date}:{})}; }
   function goalFields(g) { return {title:g.title,kind:g.kind,target_amount:g.target_amount,saved_amount:g.saved_amount,start_month:g.start_month,end_month:g.end_month,category:g.category,description_filter:g.description_filter}; }
   return {
     get user() { return session?.user || null; },
@@ -96,6 +96,27 @@ export function createCloud(config, request = fetch) {
       requireUser();
       const data=await call('/rest/v1/rpc/restore_account_backup',{method:'POST',authenticated:true,body:{p_backup:backup}});
       if(!data||!['entries_added','goals_added','entries_skipped','goals_skipped'].every(k=>Number.isInteger(data[k])&&data[k]>=0))throw new Error('Não foi possível confirmar a restauração. Atualize os registros antes de repetir.');
+      return data;
+    },
+    async listRecurring() {
+      const user=requireUser(),all=[];
+      for(let offset=0;;offset+=500){
+        const batch=await call('/rest/v1/recurring_expenses?select=id,description,amount,category,frequency,start_date,end_date,active,next_index&user_id=eq.'+encodeURIComponent(user)+'&order=id.asc&limit=500&offset='+offset,{authenticated:true});
+        if(!Array.isArray(batch))throw new Error('Não foi possível carregar as recorrências.');
+        all.push(...batch);if(batch.length<500)return all;
+      }
+    },
+    async saveRecurring(rule,editing=false) {
+      requireUser();
+      const {id,description,amount,category,frequency,start_date,end_date,active}=rule;
+      const data=await call('/rest/v1/rpc/save_recurring_expense',{method:'POST',authenticated:true,body:{p_rule:{id,description,amount,category,frequency,start_date,end_date,active},p_edit:editing}});
+      if(!data?.id)throw new Error('Não foi possível confirmar a recorrência. Atualize os registros.');
+      return data;
+    },
+    async generateRecurring() {
+      requireUser();
+      const data=await call('/rest/v1/rpc/generate_recurring_expenses',{method:'POST',authenticated:true,body:{}});
+      if(!data||!Number.isInteger(data.generated)||data.generated<0||typeof data.remaining!=='boolean')throw new Error('Não foi possível confirmar a geração das recorrências.');
       return data;
     },
     async listGoals() {

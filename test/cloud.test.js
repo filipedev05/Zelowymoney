@@ -188,3 +188,14 @@ test('backup completo exige sessão e usa RPC autenticada',async()=>{
  assert.equal(result.entries_added,1);
  assert.deepEqual(JSON.parse(calls[2].options.body),{p_backup:backup});
 });
+
+test('recorrências exigem sessão e não confiam no dono nem no índice do cliente',async()=>{
+ const calls=[],rule={id:'rule',description:'Internet',amount:100,category:'Outros',frequency:'monthly',start_date:'2026-12-09',end_date:null,active:true,next_index:999,user_id:'outro'};
+ const cloud=createCloud(config,async(url,options)=>{calls.push({url,options});return reply(url.includes('/token')?session:url.includes('/save_recurring_expense')?{id:'rule'}:url.includes('/generate_recurring_expenses')?{generated:1,remaining:false}:[]);});
+ await assert.rejects(cloud.listRecurring(),/Entre/);await assert.rejects(cloud.saveRecurring(rule),/Entre/);await assert.rejects(cloud.generateRecurring(),/Entre/);
+ await cloud.login('a','b');await cloud.saveRecurring(rule);
+ const body=JSON.parse(calls[1].options.body);
+ assert.equal(body.p_rule.user_id,undefined);assert.equal(body.p_rule.next_index,undefined);assert.equal(body.p_edit,false);
+ assert.equal((await cloud.generateRecurring()).generated,1);
+ await cloud.listRecurring();assert.ok(calls[3].url.includes('user_id=eq.user-a'));
+});

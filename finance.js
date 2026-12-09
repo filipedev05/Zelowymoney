@@ -18,7 +18,9 @@ export function validateEntry(entry) {
     const plan=calculateInstallments({cashAmount:credit.cash_amount,count:credit.count,mode:credit.mode,rate:credit.rate,finalAmount:credit.total_amount,firstDate:credit.first_date});
     if(entry.type!=='expense'||entry.amount!==plan.amounts[credit.number-1]||entry.date!==plan.dates[credit.number-1])throw new Error('Parcela inconsistente com a compra.');
   }
-  return {id:entry.id,description:entry.description.trim(),type:entry.type,amount:entry.amount,category:entry.category,date:entry.date,...(credit?{credit}:{})};
+  const recurring=entry.recurring_id!=null||entry.recurring_date!=null;
+  if(recurring && (credit||entry.type!=='expense'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entry.recurring_id)||typeof entry.recurring_date!=='string'||!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(entry.recurring_date)||!Number.isFinite(Date.parse(entry.recurring_date))||new Date(entry.recurring_date).toISOString().slice(0,10)!==entry.recurring_date))throw new Error('Vínculo de despesa recorrente inválido.');
+  return {id:entry.id,description:entry.description.trim(),type:entry.type,amount:entry.amount,category:entry.category,date:entry.date,...(credit?{credit}:{}),...(recurring?{recurring_id:entry.recurring_id,recurring_date:entry.recurring_date}:{})};
 }
 export function summarize(entries) {
   const income = entries.filter(e => e.type === 'income').reduce((sum, e) => sum + e.amount, 0);
