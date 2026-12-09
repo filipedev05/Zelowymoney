@@ -36,9 +36,17 @@ $plainConfirm = $null
 Write-Host 'Guarde a senha do backup em um gerenciador de senhas. Sem ela, nao podera abrir as copias em outro computador.'
 function Set-PrivateFolder([string]$Path) {
     New-Item -ItemType Directory -Path $Path -Force | Out-Null
-    $sid = [System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    & icacls.exe $Path /inheritance:r /grant:r ('*' + $sid + ':(OI)(CI)F') '*S-1-5-18:(OI)(CI)F' *> $null
-    if ($LASTEXITCODE -ne 0) { throw 'Nao foi possivel restringir acesso a pasta.' }
+    $owner = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $system = New-Object System.Security.Principal.SecurityIdentifier('S-1-5-18')
+    $acl = New-Object System.Security.AccessControl.DirectorySecurity
+    $acl.SetAccessRuleProtection($true, $false)
+    $inherit = [System.Security.AccessControl.InheritanceFlags]'ContainerInherit,ObjectInherit'
+    $propagate = [System.Security.AccessControl.PropagationFlags]::None
+    $allow = [System.Security.AccessControl.AccessControlType]::Allow
+    $rights = [System.Security.AccessControl.FileSystemRights]::FullControl
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($owner, $rights, $inherit, $propagate, $allow)))
+    $acl.AddAccessRule((New-Object System.Security.AccessControl.FileSystemAccessRule($system, $rights, $inherit, $propagate, $allow)))
+    Set-Acl -LiteralPath $Path -AclObject $acl
 }
 Set-PrivateFolder $root
 Set-PrivateFolder $destination

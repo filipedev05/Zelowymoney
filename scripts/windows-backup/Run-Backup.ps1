@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $work = $null
 $locked = $false
+$stage = 'inicializacao'
 $mutex = New-Object System.Threading.Mutex($false, 'Local\ZelowyMoneyAdminBackup')
 function Write-Status([bool]$Success, [string]$Message) {
     $record = @{ timestamp = (Get-Date).ToUniversalTime().ToString('o'); success = $Success; message = $Message }
@@ -21,8 +22,10 @@ try {
     New-Item -ItemType Directory -Path $work | Out-Null
     # Pastas herdam ACL privada definida na instalacao.
     $env:SUPABASE_DB_PASSWORD = Read-Secret 'database.dpapi'
+    $stage = 'docker'
     & $config.Docker info *> $null
     if ($LASTEXITCODE -ne 0) { throw 'Docker indisponivel' }
+    $stage = 'cli-help'
     $help = & $config.Cli db dump --help 2>&1 | Out-String
     if ($LASTEXITCODE -ne 0 -or $help -notmatch '--db-url' -or $help -notmatch '--role-only' -or $help -notmatch '--data-only') { throw 'CLI incompativel' }
     $jobs = @(
@@ -33,6 +36,7 @@ try {
     Push-Location $work
     try {
         foreach ($job in $jobs) {
+            $stage = 'dump-' + $job.Name
             $target = Join-Path $work $job.Name
             $dumpArgs = @('db', 'dump', '--db-url', $config.DatabaseUrl, '--file', $target) + $job.Args
             & $config.Cli @dumpArgs *> $null
@@ -47,21 +51,24 @@ try {
     }
     $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $work 'manifest.json') -Encoding UTF8
     $archive = Join-Path $work 'database.zip'
+    $stage = 'zip'
     Compress-Archive -LiteralPath @((Join-Path $work 'roles.sql'), (Join-Path $work 'schema.sql'), (Join-Path $work 'data.sql'), (Join-Path $work 'manifest.json')) -DestinationPath $archive
     $env:ZELOWY_BACKUP_PASSWORD = Read-Secret 'encryption.dpapi'
     $name = 'zelowy-admin-' + (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ') + '.zmb'
     $output = Join-Path $config.Destination $name
+    $stage = 'criptografia'
     & $config.Node (Join-Path $PSScriptRoot 'crypto.mjs') encrypt $archive $output
     if ($LASTEXITCODE -ne 0) { throw 'Criptografia falhou' }
     # Criptografia so retorna sucesso depois de decifrar e conferir SHA-256.
     # Retencao aplicada apenas depois de uma nova copia valida.
+    $stage = 'retencao'
     Get-ChildItem -LiteralPath $config.Destination -Filter 'zelowy-admin-*.zmb' -File |
         Sort-Object Name -Descending | Select-Object -Skip 14 | Remove-Item -Force
     Write-Status $true ("Copia validada: " + $name)
     Write-Host 'Backup concluido e arquivo criptografado verificado.'
 } catch {
     # Nao grava mensagens de ferramentas: elas podem conter credenciais ou dados.
-    try { Write-Status $false 'Backup falhou. Confira Docker, internet, senha do banco, permissoes e espaco em disco.' } catch {}
+    try { Write-Status $false ('Backup falhou na etapa: ' + $stage + '. Confira requisitos e conexao.') } catch {}
     Write-Error 'Backup nao concluido. Consulte status.json e history.log na pasta ZelowyMoneyBackup em LOCALAPPDATA.' -ErrorAction Continue
     exit 1
 } finally {

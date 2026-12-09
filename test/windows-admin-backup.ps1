@@ -33,6 +33,10 @@ exit 0
         ConvertTo-Json | Set-Content (Join-Path $root 'config.json')
     for ($i=0; $i -lt 14; $i++) { Set-Content (Join-Path $destination ('zelowy-admin-20000101T000000' + $i.ToString('00') + 'Z.zmb')) 'copia antiga simulada' }
     $runner = Join-Path $scripts 'Run-Backup.ps1'
+    # Somente na copia de teste, mostra a excecao para diagnostico; nao ha dados reais.
+    $runnerText = Get-Content $runner -Raw
+    $runnerText = $runnerText.Replace('# Nao grava mensagens de ferramentas:', 'Write-Host ($_ | Out-String); # Nao grava mensagens de ferramentas:')
+    Set-Content $runner $runnerText
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $runner -Root $root
     if ($LASTEXITCODE -ne 0) { throw 'Execucao simulada falhou' }
     $status = Get-Content (Join-Path $root 'status.json') -Raw | ConvertFrom-Json
