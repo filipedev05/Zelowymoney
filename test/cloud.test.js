@@ -199,3 +199,9 @@ test('recorrências exigem sessão e não confiam no dono nem no índice do clie
  assert.equal((await cloud.generateRecurring()).generated,1);
  await cloud.listRecurring();assert.ok(calls[3].url.includes('user_id=eq.user-a'));
 });
+
+test('salvar recorrência aceita a resposta composta em lista do PostgREST',async()=>{
+ const cloud=createCloud(config,async url=>reply(url.includes('/token')?session:[{id:'rec-1'}]));
+ await cloud.login('a','b');
+ assert.equal((await cloud.saveRecurring({id:'rec-1'},true)).id,'rec-1');
+});

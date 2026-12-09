@@ -110,8 +110,9 @@ export function createCloud(config, request = fetch) {
       requireUser();
       const {id,description,amount,category,frequency,start_date,end_date,active}=rule;
       const data=await call('/rest/v1/rpc/save_recurring_expense',{method:'POST',authenticated:true,body:{p_rule:{id,description,amount,category,frequency,start_date,end_date,active},p_edit:editing}});
-      if(!data?.id)throw new Error('Não foi possível confirmar a recorrência. Atualize os registros.');
-      return data;
+      const row=Array.isArray(data)&&data.length===1?data[0]:data;
+      if(!row?.id)throw new Error('Não foi possível confirmar a recorrência. Atualize os registros.');
+      return row;
     },
     async generateRecurring() {
       requireUser();
