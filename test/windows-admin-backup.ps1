@@ -53,3 +53,6 @@ exit 0
 } finally {
     Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue
 }
+
+# O codigo 1 da falha simulada foi esperado e verificado acima.
+exit 0
