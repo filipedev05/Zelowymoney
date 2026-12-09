@@ -25,6 +25,7 @@ let goalsReady = false;
 let recurringRules=[];
 let recurringReady=false;
 let editingRecurringId=null;
+let pendingRecurringId=null;
 let editingGoalId = null;
 let editingId = null;
 let editingPurchaseId = null;
@@ -433,7 +434,7 @@ function syncRecurringForm(){
   f.start_date.disabled=busy||Boolean(editingRecurringId);
 }
 function resetRecurringForm(){
-  editingRecurringId=null;
+  editingRecurringId=null;pendingRecurringId=null;
   $('recurring-form').reset();
   $('recurring-form').elements.start_date.value=localDate;
   $('recurring-form-title').textContent='Nova despesa recorrente';
@@ -509,7 +510,7 @@ $('recurring-form').onsubmit=event=>{
       if(!recurringReady)throw new Error('Atualize os registros antes de alterar recorrências.');
       const f=$('recurring-form').elements;
       const old=recurringRules.find(r=>r.id===editingRecurringId);
-      const rule=validateRecurring({id:editingRecurringId||crypto.randomUUID(),description:f.description.value,amount:parseAmount(f.amount.value),category:f.category.value,frequency:f.frequency.value,start_date:f.start_date.value,end_date:f.end_date.value||null,active:old?.active??true,next_index:old?.next_index||0});
+      const rule=validateRecurring({id:editingRecurringId||(pendingRecurringId ||= crypto.randomUUID()),description:f.description.value,amount:parseAmount(f.amount.value),category:f.category.value,frequency:f.frequency.value,start_date:f.start_date.value,end_date:f.end_date.value||null,active:old?.active??true,next_index:old?.next_index||0});
       if(!confirm(editingRecurringId?'Salvar as alterações nos próximos lançamentos ainda não gerados?':'Criar esta programação? Vencimentos até hoje serão lançados ao atualizar, incluindo datas passadas.'))return;
       await cloud.saveRecurring(rule,Boolean(editingRecurringId));
       resetRecurringForm();await refresh();recurringMessage('Programação salva. Confira os lançamentos nos respectivos períodos.');
