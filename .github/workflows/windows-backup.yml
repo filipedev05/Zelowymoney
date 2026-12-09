@@ -1,0 +1,17 @@
+name: Backup Windows
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test test/admin-crypto.test.js
+      - shell: powershell
+        run: .\test\windows-admin-backup.ps1
