@@ -11,7 +11,7 @@ function Write-Status([bool]$Success, [string]$Message) {
     Add-Content -LiteralPath (Join-Path $Root 'history.log') -Value ("{0} {1} {2}" -f $record.timestamp, $Success, $Message)
 }
 function Read-Secret([string]$Name) {
-    $secure = Get-Content -LiteralPath (Join-Path $Root $Name) -Raw | ConvertTo-SecureString
+    $secure = (Get-Content -LiteralPath (Join-Path $Root $Name) -Raw).Trim() | ConvertTo-SecureString
     return (New-Object System.Net.NetworkCredential('', $secure)).Password
 }
 try {
