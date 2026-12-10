@@ -1,6 +1,6 @@
 const CACHE='zelowy-public-v1';
 const BASE=new URL('./',self.location.href);
-const FILES=['offline.html','style.css','app.js','pwa.js','finance.js','payments.js','goals.js','cloud.js','config.js','login-limit.js','installments.js','backup.js','recurring.js','manifest.webmanifest','assets/zm-mark.png'];
+const FILES=['offline.html','style.css','app.js','pwa.js','finance.js','payments.js','goals.js','cloud.js','config.js','login-limit.js','installments.js','backup.js','recurring.js','manifest.webmanifest','assets/zm-mark.png','assets/pwa-192.png','assets/pwa-512.png','assets/pwa-maskable-512.png'];
 const PUBLIC_URLS=new Set(FILES.map(path=>new URL(path,BASE).href));
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll([...PUBLIC_URLS])));

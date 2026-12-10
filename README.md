@@ -8,6 +8,12 @@ Aplicação web para organizar receitas e despesas, acompanhar o saldo mensal e 
 
 [Acessar a aplicação](https://filipedev05.github.io/Zelowymoney/)
 
+## Uso no celular
+
+Navegação por atalhos, formulários adaptados ao toque e opção de instalar a Zelowy Money na tela inicial pelo navegador. Os dados continuam na conta online; é necessário internet para consultar e salvar.
+
+[Veja as instruções de instalação e o comportamento offline](docs/experiencia-no-celular.md).
+
 ## Contas a pagar e receber
 
 Acompanhe contas pendentes, vencidas e realizadas, com filtros por tipo e vencimento. Confirme o valor e a data efetivos sem duplicar o registro e compare o saldo realizado com o previsto. Novas recorrências geram contas a pagar; o histórico anterior permanece realizado.

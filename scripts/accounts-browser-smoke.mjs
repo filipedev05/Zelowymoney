@@ -26,7 +26,7 @@ async function mockFetch(input,options={}){
  if(url.endsWith('/entries')&&options.method==='POST'){window.__entries.push(...body);return reply(body);}
  throw Error('Endpoint inesperado: '+url);
 }
-const allowed=['pwa.js','sw.js','offline.html','manifest.webmanifest','index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
+const allowed=['assets/pwa-192.png','assets/pwa-512.png','assets/pwa-maskable-512.png','pwa.js','sw.js','offline.html','manifest.webmanifest','index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
 const server=http.createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  if(!allowed.includes(path)){res.writeHead(404);res.end();return;}

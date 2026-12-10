@@ -26,7 +26,7 @@ async function mockFetch(input,options={}){
  if(url.endsWith('/entries')&&options.method==='POST'){window.__entries.push(...body);return reply(body);}
  throw Error('Endpoint inesperado: '+url);
 }
-const allowed=['pwa.js','sw.js','offline.html','manifest.webmanifest','index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
+const allowed=['assets/pwa-192.png','assets/pwa-512.png','assets/pwa-maskable-512.png','pwa.js','sw.js','offline.html','manifest.webmanifest','index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
 let serverOffline=false,privateWrites=0;
 const server=http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
@@ -127,11 +127,8 @@ try{
  await evaluate("document.querySelector('#install-help-open').click()");
  assert.equal(await evaluate("document.querySelector('#install-help').open"),true);
  await evaluate("document.querySelector('#install-help').close()");
- // Gera os ícones em resoluções próprias a partir da marca existente.
- const icons=await evaluate("(async()=>{const image=new Image();image.src='./assets/zm-mark.png';await image.decode();return [192,512].map(size=>{const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,size,size);ctx.drawImage(image,0,0,size,size);return {size,data:c.toDataURL('image/png').split(',')[1]}})})()");
- for(const icon of icons)console.log('PWA_ICON_'+icon.size+':'+icon.data);
- const masked=await evaluate("(async()=>{const i=new Image();i.src='./assets/zm-mark.png';await i.decode();const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d');ctx.fillStyle='#ffffff';ctx.fillRect(0,0,512,512);ctx.drawImage(i,76,76,360,360);return c.toDataURL('image/png').split(',')[1]})()");
- console.log('PWA_ICON_MASKABLE:'+masked);
+ const installability=await send('Page.getInstallabilityErrors');
+ assert.deepEqual(installability.installabilityErrors,[],'Critérios de instalação: '+JSON.stringify(installability));
  // Requisições privadas não entram no cache, nem há fila de escrita offline.
  await evaluate("window.__nativeFetch('./rest/v1/private-sentinel').then(r=>r.json())");
  const cacheUrls=await evaluate("(async()=>{const result=[];for(const name of await caches.keys())for(const req of await(await caches.open(name)).keys())result.push(req.url);return result})()");
