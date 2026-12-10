@@ -1,5 +1,7 @@
 import http from 'node:http';
-import {readFile} from 'node:fs/promises';
+import {readFile,mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {setTimeout as delay} from 'node:timers/promises';
@@ -41,12 +43,16 @@ const server=http.createServer(async(req,res)=>{
  }catch{res.writeHead(500);res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
-const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=9334','--user-data-dir=/tmp/zelowy-mobile-smoke','about:blank'],{stdio:'ignore'});
+const profile=await mkdtemp(join(tmpdir(),'zelowy-browser-'));
+let chromeErrors='';
+const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=9334','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+chrome.stderr.on('data',data=>{chromeErrors=(chromeErrors+data.toString()).slice(-4000)});
+chrome.on('error',error=>{chromeErrors+=error.message});
 let ws;
 try{
  let targets;
- for(let i=0;i<100;i++){try{targets=await(await fetch('http://127.0.0.1:9334/json')).json();if(targets.length)break;}catch{}await delay(100);}
- assert.ok(targets?.length,'Chrome não iniciou');
+ for(let i=0;i<300;i++){try{targets=await(await fetch('http://127.0.0.1:9334/json')).json();if(targets.length)break;}catch{}await delay(100);}
+ assert.ok(targets?.length,'Chrome não iniciou: '+chromeErrors);
  ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
  let sequence=0;const pending=new Map(),errors=[];
@@ -152,5 +158,7 @@ try{
  if(ws)ws.close();
  chrome.kill('SIGKILL');
  server.closeAllConnections();
+ server.closeAllConnections();
  await new Promise(resolve=>server.close(resolve));
+ await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
 }
