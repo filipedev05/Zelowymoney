@@ -26,7 +26,7 @@ async function mockFetch(input,options={}){
  if(url.endsWith('/entries')&&options.method==='POST'){window.__entries.push(...body);return reply(body);}
  throw Error('Endpoint inesperado: '+url);
 }
-const allowed=['assets/pwa-192.png','assets/pwa-512.png','assets/pwa-maskable-512.png','pwa.js','sw.js','offline.html','manifest.webmanifest','index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
+const allowed=['offline.js','assets/pwa-192.png','assets/pwa-512.png','assets/pwa-maskable-512.png','pwa.js','sw.js','offline.html','manifest.webmanifest','index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
 let serverOffline=false,privateWrites=0;
 const server=http.createServer(async(req,res)=>{
  const pathname=new URL(req.url,'http://localhost').pathname;
@@ -140,10 +140,11 @@ try{
  await waitFor("navigator.onLine===false && !document.querySelector('#connection-notice').hidden");
  assert.equal(await evaluate("window.__nativeFetch('./rest/v1/private-sentinel',{method:'POST',body:'teste'}).then(()=>false).catch(()=>true)"),true);
  assert.equal(privateWrites,0);
- await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Zelowymoney/'});
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Zelowymoney/#access_token=teste-offline'});
  await waitFor("document.querySelector('h1')?.textContent==='Você está sem conexão'");
  assert.equal(await evaluate("document.body.textContent.includes('Conta exemplo')"),false);
  assert.equal(await evaluate("document.querySelector('#dashboard')===null"),true);
+ await waitFor("location.hash==='' && !document.querySelector('#offline-link-help').hidden");
  serverOffline=false;
  await send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Zelowymoney/'});
