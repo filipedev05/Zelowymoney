@@ -58,12 +58,12 @@ try{
  }
  async function waitFor(expression){
   for(let i=0;i<150;i++){if(await evaluate(expression))return;await delay(100);}
-  throw Error('Timeout: '+expression+'\n'+errors.join('\n'));
+  throw Error('Timeout: '+expression+'\n'+errors.join('\n')+'\n'+await evaluate("JSON.stringify({auth:document.querySelector('#auth-message')?.textContent,cloud:document.querySelector('#cloud-status')?.textContent})"));
  }
  await send('Page.enable');await send('Runtime.enable');
  await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__entries='+JSON.stringify(fixtures)+';window.confirm=()=>true;window.fetch='+mockFetch.toString()+';'});
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
- await waitFor("document.querySelector('#email') && !document.querySelector('#email').disabled");
+ await waitFor("typeof document.querySelector('#auth-form')?.onsubmit==='function' && !document.querySelector('#email').disabled");
  await evaluate("document.querySelector('#email').value='teste@example.com';document.querySelector('#password').value='password123';document.querySelector('#auth-form').requestSubmit()");
  await waitFor("!document.querySelector('#dashboard').hidden && !document.querySelector('#reload').disabled");
  assert.ok((await evaluate("document.querySelector('#balance').textContent")).includes('1.000,00'));
