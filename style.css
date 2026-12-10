@@ -89,4 +89,4 @@ dialog{max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain}
 
 .offline-retry{display:block;text-align:center;text-decoration:none;min-height:48px;margin-top:24px}
 
-@media(max-width:760px){.import input{font-size:16px}}
+.import input{font-size:16px}
