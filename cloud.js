@@ -43,6 +43,7 @@ export function createCloud(config, request = fetch) {
         if (response.status >= 500 && /\/auth\/v1\/(signup|recover|resend)/.test(path)) throw Object.assign(new Error('Não foi possível solicitar o e-mail agora. Tente novamente mais tarde; se persistir, entre em contato com o suporte.'), {code:'email_send_failed'});
         throw new Error('Não foi possível concluir. Confira e-mail, senha e confirmação de e-mail.');
       }
+      if(result?.code==='P0001'&&result?.message==='Desfaça os pagamentos desta compra antes de recalcular as parcelas')throw new Error(result.message);
       throw new Error('Não foi possível salvar ou carregar os dados. Confira a configuração do banco e tente novamente.');
     }
     return result;
@@ -60,7 +61,7 @@ export function createCloud(config, request = fetch) {
     return session.user;
   }
   function requireUser() { if (!session) throw new Error('Entre na sua conta para continuar.'); return session.user.id; }
-  function fields(e) { return {id:e.id,description:e.description,type:e.type,amount:e.amount,category:e.category,date:e.date,...(e.credit?{credit:e.credit}:{}),...(e.recurring_id?{recurring_id:e.recurring_id,recurring_date:e.recurring_date}:{})}; }
+  function fields(e) { return {id:e.id,description:e.description,type:e.type,amount:e.amount,category:e.category,date:e.date,...(e.credit?{credit:e.credit}:{}),...(e.recurring_id?{recurring_id:e.recurring_id,recurring_date:e.recurring_date}:{}),...(e.payment_status!==undefined?{payment_status:e.payment_status,settled_date:e.settled_date??null,settled_amount:e.settled_amount??null}:{})}; }
   function goalFields(g) { return {title:g.title,kind:g.kind,target_amount:g.target_amount,saved_amount:g.saved_amount,start_month:g.start_month,end_month:g.end_month,category:g.category,description_filter:g.description_filter}; }
   return {
     get user() { return session?.user || null; },
@@ -97,6 +98,13 @@ export function createCloud(config, request = fetch) {
       const data=await call('/rest/v1/rpc/restore_account_backup',{method:'POST',authenticated:true,body:{p_backup:backup}});
       if(!data||!['entries_added','goals_added','entries_skipped','goals_skipped'].every(k=>Number.isInteger(data[k])&&data[k]>=0))throw new Error('Não foi possível confirmar a restauração. Atualize os registros antes de repetir.');
       return data;
+    },
+    async setEntryPayment(id,status,date=null,amount=null) {
+      requireUser();
+      const data=await call('/rest/v1/rpc/set_entry_payment',{method:'POST',authenticated:true,body:{p_id:id,p_status:status,p_date:date,p_amount:amount}});
+      const row=Array.isArray(data)&&data.length===1?data[0]:data;
+      if(!row?.id)throw new Error('Não foi possível confirmar a atualização. Atualize os registros antes de repetir.');
+      return row;
     },
     async listRecurring() {
       const user=requireUser(),all=[];

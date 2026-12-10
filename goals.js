@@ -1,3 +1,4 @@
+import {realizedEntries} from './payments.js';
 import {categories} from './finance.js';
 const monthPattern = /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/;
 export function validateGoal(goal) {
@@ -17,6 +18,7 @@ export function validateGoal(goal) {
 const monthIndex = month => Number(month.slice(0,4))*12+Number(month.slice(5))-1;
 const normalize = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
 export function goalProgress(goal, entries, currentMonth) {
+  entries=realizedEntries(entries);
   const current = goal.kind === 'saving' ? goal.saved_amount : entries.filter(e => e.type==='expense' && e.date.slice(0,7)===goal.start_month && (!goal.category || e.category===goal.category) && normalize(e.description).includes(normalize(goal.description_filter))).reduce((sum,e)=>sum+e.amount,0);
   const remaining = Math.max(0, goal.target_amount-current);
   const months = Math.max(0,monthIndex(goal.end_month)-monthIndex(currentMonth > goal.start_month ? currentMonth : goal.start_month)+1);

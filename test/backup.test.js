@@ -45,3 +45,10 @@ test('backup v2 inclui agenda e vínculo e continua aceitando v1',()=>{
  assert.throws(()=>validateBackup({...value,recurring:[]},user));
  assert.equal(validateBackup(backup,user).version,1);
 });
+
+test('backup v3 preserva pendências e valores efetivamente realizados',()=>{
+ const entries=[{...entry,payment_status:'pending',settled_date:null,settled_amount:null},{...entry,id:'aabb0000-0000-4000-8000-000000000009',payment_status:'settled',settled_date:'2026-12-06',settled_amount:12000}];
+ const result=validateBackup({...backup,version:3,entries,recurring:[]},user);
+ assert.equal(result.entries[0].payment_status,'pending');assert.equal(result.entries[1].settled_amount,12000);
+ assert.equal(validateBackup(backup,user).version,1);
+});

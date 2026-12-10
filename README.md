@@ -8,6 +8,12 @@ Aplicação web para organizar receitas e despesas, acompanhar o saldo mensal e 
 
 [Acessar a aplicação](https://filipedev05.github.io/Zelowymoney/)
 
+## Contas a pagar e receber
+
+Acompanhe contas pendentes, vencidas e realizadas, com filtros por tipo e vencimento. Confirme o valor e a data efetivos sem duplicar o registro e compare o saldo realizado com o previsto. Novas recorrências geram contas a pagar; o histórico anterior permanece realizado.
+
+[Entenda o funcionamento e os critérios dos saldos](docs/contas-a-pagar-e-receber.md).
+
 ## Despesas recorrentes
 
 Programe despesas semanais, mensais e anuais, com início e término opcional. Os vencimentos pendentes são gerados ao abrir ou atualizar a plataforma, sem duplicação. É possível editar valores futuros, pausar e retomar, mantendo o histórico e os backups completos.

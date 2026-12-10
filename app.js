@@ -1,3 +1,4 @@
+import {isSettled,effectiveDate,effectiveAmount,realizedEntries,paymentSummary,paymentLabel,filterAccounts} from './payments.js';
 import {validateRecurring, recurringDate, recurringState} from './recurring.js';
 import {validateBackup, encryptBackup, decryptBackup} from './backup.js';
 import {calculateInstallments, buildCreditEntries} from './installments.js';
@@ -31,6 +32,9 @@ let editingId = null;
 let editingPurchaseId = null;
 let pendingPurchaseId = null;
 let chartType = 'expense';
+let settlingEntryId=null;
+let pendingEntryId=null;
+function paymentToday(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
 const money = value => (value / 100).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const today = new Date();
 const localDate = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
@@ -79,7 +83,7 @@ function clearBackupPasswords() {
 }
 function showAccount() {
   const logged = Boolean(cloud?.user);
-  if(!logged){recurringRules=[];recurringReady=false;resetRecurringForm();$('recurring-status').textContent='';clearBackupPasswords();$('restore-file').value='';$('backup-status').textContent='';}
+  if(!logged){$('settlement-dialog').close();settlingEntryId=null;recurringRules=[];recurringReady=false;resetRecurringForm();$('recurring-status').textContent='';clearBackupPasswords();$('restore-file').value='';$('backup-status').textContent='';}
   $('auth-panel').hidden = logged;
   $('dashboard').hidden = !logged;
   $('account').hidden = !logged;
@@ -108,14 +112,19 @@ async function action(task) {
     notify(error.message);
     authMessage(error.message);
     if (!cloud?.user) { resetGoalForm(); goals=[]; goalsReady=false; $('goals-status').textContent=''; resetEntryForm(); entries = []; ready = false; render(); showAccount(); }
-  } finally { busy = false; controls.forEach(c => c.disabled = false); updateLoginLimit(); updateEmailWait(); syncRecurringForm(); }
+  } finally { busy = false; controls.forEach(c => c.disabled = false); updateLoginLimit(); updateEmailWait(); syncRecurringForm(); syncEntryPayment(); }
 }
 function render() {
-  const monthly = entries.filter(e => e.date.startsWith($('month').value));
-  const totals = summarize(monthly);
+  const period=$('month').value,today=paymentToday();
+  const monthly=realizedEntries(entries).filter(e=>e.date.startsWith(period));
+  const totals=paymentSummary(entries,period,today);
+  for(const key of ['payable','receivable','forecast'])$(key).textContent=money(totals[key]);
+  $('accounts-alert').textContent=totals.overdueCount
+    ? `Há ${totals.overdueCount} conta(s) vencida(s) em todos os períodos: ${money(totals.overduePayable)} a pagar e ${money(totals.overdueReceivable)} a receber.`
+    : 'Nenhuma conta vencida. Confira também os próximos vencimentos.';
   for (const k of ['balance','income','expense']) $(k).textContent = money(totals[k]);
   const query = $('search').value.toLocaleLowerCase('pt-BR');
-  const filtered = monthly.filter(e => `${e.description} ${e.category}`.toLocaleLowerCase('pt-BR').includes(query)).sort((a,b) => b.date.localeCompare(a.date));
+  const filtered=filterAccounts(entries,{month:period,status:$('account-status-filter').value,type:$('account-type-filter').value,query,today});
   $('count').textContent = `${filtered.length} registro${filtered.length === 1 ? '' : 's'}`;
   $('entries').replaceChildren();
   if (!filtered.length) { const p = document.createElement('p'); p.className='empty'; p.textContent = 'Nenhuma movimentação encontrada. Adicione seu primeiro registro ou escolha outro período.'; $('entries').append(p); }
@@ -126,8 +135,23 @@ function render() {
     const detail = document.createElement('small'); detail.textContent = `${e.category} · ${e.date.split('-').reverse().join('/')}`;
     if(e.credit)detail.textContent+=' · Cartão · Parcela '+e.credit.number+'/'+e.credit.count;
     if(e.recurring_id)detail.textContent+=' · Despesa recorrente';
+    detail.textContent+=' · '+paymentLabel(e,today);
+    if(isSettled(e)){
+      detail.textContent+=' em '+effectiveDate(e).split('-').reverse().join('/');
+      if(e.settled_date||e.settled_amount!=null)detail.textContent+=' · Previsto: '+money(e.amount)+' em '+e.date.split('-').reverse().join('/');
+    }
     info.append(title,detail);
-    const amount = document.createElement('strong'); amount.className = e.type === 'income' ? 'positive' : 'negative'; amount.textContent = `${e.type === 'income' ? '+' : '−'} ${money(e.amount)}`;
+    const settle=document.createElement('button');settle.type='button';settle.className='settle-entry';
+    settle.textContent=isSettled(e)?(e.type==='income'?'Desfazer recebimento':'Desfazer pagamento'):(e.type==='income'?'Marcar recebida':'Marcar paga');
+    settle.onclick=()=>{
+      if(busy)return;
+      if(!isSettled(e)){openSettlement(e);return;}
+      if(confirm('Voltar esta conta para pendente? A realização será removida dos saldos e o valor previsto será mantido.'))action(async()=>{
+        const updated=validateEntry(await cloud.setEntryPayment(e.id,'pending'));
+        applyPaymentUpdate(updated);notify('Conta devolvida para pendente.');
+      });
+    };
+    const amount = document.createElement('strong'); amount.className = e.type === 'income' ? 'positive' : 'negative'; amount.textContent = `${e.type === 'income' ? '+' : '−'} ${money(effectiveAmount(e))}`;
     const remove = document.createElement('button'); remove.className='delete'; remove.textContent='×'; remove.setAttribute('aria-label',`Excluir ${e.description}`);
     remove.onclick = () => { if(e.credit) {
       if(!busy && confirm('Excluir esta compra e todas as suas parcelas, inclusive as de outros meses?')) action(async()=>{
@@ -145,6 +169,10 @@ function render() {
       for (const key of ['type','description','date']) form.elements[key].value = e[key];
       updateCategoryOptions(e.category);
       form.elements.amount.value = (e.amount / 100).toFixed(2).replace('.', ',');
+      form.elements.payment_status.value=isSettled(e)?'settled':'pending';
+      form.elements.settled_date.value=isSettled(e)?effectiveDate(e):'';
+      form.elements.settled_amount.value=isSettled(e)?(effectiveAmount(e)/100).toFixed(2).replace('.',','):'';
+      syncCreditForm();
       $('entry-title').textContent = 'Editar movimentação';
       $('save-entry').textContent = 'Salvar alterações';
       $('cancel-edit').hidden = false;
@@ -155,15 +183,15 @@ function render() {
     if(e.credit) {
       edit.textContent='Editar compra';remove.setAttribute('aria-label','Excluir compra '+e.description+' e todas as parcelas');
       const details=document.createElement('button');details.type='button';details.textContent='Ver parcelas';details.onclick=()=>showPurchase(e);
-      row.append(info,amount,details,edit,remove);
-    } else row.append(info,amount,edit,remove); $('entries').append(row);
+      row.append(info,amount,settle,details,edit,remove);
+    } else row.append(info,amount,settle,edit,remove); $('entries').append(row);
   }
   renderCharts(monthly);
   renderGoals();
   renderRecurring();
 }
 function resetEntryForm() {
-  editingId = null;editingPurchaseId=null;pendingPurchaseId=null;
+  editingId = null;pendingEntryId=null;editingPurchaseId=null;pendingPurchaseId=null;
   $('entry-form').reset();
   updateCategoryOptions();
   $('entry-form').elements.date.value = localDate;
@@ -244,14 +272,14 @@ $('entry-form').onsubmit = event => {
       if(editingId)throw new Error('Cancele a edição do lançamento avulso antes de criar uma compra.');
       const plan=creditPlanFromForm();
       const purchaseId=editingPurchaseId || (pendingPurchaseId ||= crypto.randomUUID());
-      const batch=buildCreditEntries(plan,{purchaseId,description:form.elements.description.value,category:form.elements.category.value},()=>crypto.randomUUID()).map(validateEntry);
+      const batch=buildCreditEntries(plan,{purchaseId,description:form.elements.description.value,category:form.elements.category.value},()=>crypto.randomUUID()).map(e=>validateEntry({...e,payment_status:'pending',settled_date:null,settled_amount:null}));
       if(editingPurchaseId && !confirm('Recalcular e substituir todas as parcelas desta compra, incluindo meses anteriores?'))return;
       const saved=(await cloud.saveCreditPurchase(purchaseId,batch,Boolean(editingPurchaseId))).map(validateEntry);
       entries=entries.filter(e=>e.credit?.purchase_id!==purchaseId);entries.push(...saved);
       $('month').value=plan.firstDate.slice(0,7);resetEntryForm();render();notify('Compra salva: '+plan.count+' parcela(s) distribuídas nos respectivos meses.');return;
     }
     if(editingPurchaseId)throw new Error('Cancele a edição da compra para criar um lançamento avulso.');
-    const e = validateEntry({id:editingId || crypto.randomUUID(),type:form.elements.type.value,description:form.elements.description.value,amount:parseAmount(form.elements.amount.value),date:form.elements.date.value,category:form.elements.category.value});
+    const e = validateEntry({id:editingId || (pendingEntryId ||= crypto.randomUUID()),type:form.elements.type.value,description:form.elements.description.value,amount:parseAmount(form.elements.amount.value),date:form.elements.date.value,category:form.elements.category.value,...paymentFromForm()});
     const editing = Boolean(editingId);
     if (editing) {
       const updated = validateEntry(await cloud.update(e));
@@ -260,12 +288,15 @@ $('entry-form').onsubmit = event => {
       const added = await cloud.insert([e]);
       entries.push(...added.map(validateEntry));
     }
-    $('month').value = e.date.slice(0,7);
+    $('month').value = effectiveDate(e).slice(0,7);
     resetEntryForm();
     render(); notify(editing ? 'Alterações salvas na sua conta.' : 'Movimentação salva na sua conta.');
   });
 };
 $('month').onchange = render; $('search').oninput = render;
+$('account-status-filter').onchange=render;$('account-type-filter').onchange=render;
+$('show-overdue').onclick=()=>{$('account-status-filter').value='overdue';render();$('entries').scrollIntoView({behavior:'smooth',block:'start'});};
+$('show-upcoming').onclick=()=>{$('account-status-filter').value='upcoming';render();$('entries').scrollIntoView({behavior:'smooth',block:'start'});};
 function download(raw,name) {
   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));
   const a=document.createElement('a'); a.href=url; a.download=name; a.click();
@@ -647,6 +678,62 @@ $('goal-form').onsubmit=event=>{
 $('goals-export').onclick=()=>goalAction(async()=>{await refreshGoals();if(!goalsReady)throw new Error('Não foi possível atualizar as metas para exportar.');download(JSON.stringify(goals,null,2),`controle-financeiro-metas-${localDate}.json`);});
 
 
+
+function syncEntryPayment(){
+  const f=$('entry-form').elements,credit=f.payment.value==='credit';
+  if(credit)f.payment_status.value='pending';
+  f.payment_status.disabled=busy||credit;
+  const settled=!credit&&f.payment_status.value==='settled';
+  $('entry-settlement-fields').hidden=!settled;
+  $('entry-settlement-fields').disabled=!settled;
+  f.settled_date.required=settled;f.settled_amount.required=settled;
+  f.settled_date.max=paymentToday();
+  $('entry-payment-hint').textContent=credit?'As parcelas serão contas a pagar. Confirme o pagamento de cada parcela na lista.':'Pendências entram no saldo previsto. Confirme o valor e a data efetivos quando pagar ou receber.';
+}
+function paymentFromForm(){
+  const f=$('entry-form').elements;
+  if(f.payment_status.value==='pending')return {payment_status:'pending',settled_date:null,settled_amount:null};
+  if(f.settled_date.value>paymentToday())throw new Error('A data efetiva não pode estar no futuro. Para isso, mantenha a conta pendente.');
+  return {payment_status:'settled',settled_date:f.settled_date.value,settled_amount:parseAmount(f.settled_amount.value)};
+}
+function applyPaymentUpdate(updated){
+  entries=entries.map(e=>e.id===updated.id?updated:e);
+  if(editingId===updated.id||(updated.credit&&editingPurchaseId===updated.credit.purchase_id))resetEntryForm();
+  $('month').value=effectiveDate(updated).slice(0,7);render();
+}
+function openSettlement(entry){
+  settlingEntryId=entry.id;
+  $('settlement-title').textContent=entry.type==='income'?'Confirmar recebimento':'Confirmar pagamento';
+  $('settlement-description').textContent=entry.description+' · Previsto: '+money(entry.amount)+' · Vencimento: '+entry.date.split('-').reverse().join('/');
+  $('settlement-date').value=paymentToday();$('settlement-date').max=paymentToday();
+  $('settlement-amount').value=(entry.amount/100).toFixed(2).replace('.',',');
+  $('settlement-message').textContent='';$('settlement-dialog').showModal();
+}
+$('entry-form').elements.payment_status.onchange=()=>{
+  const f=$('entry-form').elements;
+  if(f.payment_status.value==='settled'){
+    if(!f.settled_date.value)f.settled_date.value=paymentToday();
+    if(!f.settled_amount.value)f.settled_amount.value=f.amount.value;
+  }
+  syncEntryPayment();
+};
+$('settlement-cancel').onclick=()=>{$('settlement-dialog').close();settlingEntryId=null;};
+$('settlement-form').onsubmit=event=>{
+  event.preventDefault();
+  action(async()=>{
+    try{
+      const id=settlingEntryId;
+      if(!ready||!entries.some(e=>e.id===id))throw new Error('Atualize os registros antes de confirmar esta conta.');
+      const date=$('settlement-date').value,amount=parseAmount($('settlement-amount').value);
+      if(!date||date>paymentToday())throw new Error('Informe a data efetiva até hoje.');
+      if(!Number.isSafeInteger(amount)||amount<=0)throw new Error('Informe um valor efetivo maior que zero.');
+      const updated=validateEntry(await cloud.setEntryPayment(id,'settled',date,amount));
+      $('settlement-dialog').close();settlingEntryId=null;
+      applyPaymentUpdate(updated);notify(updated.type==='income'?'Recebimento confirmado.':'Pagamento confirmado.');
+    }catch(error){$('settlement-message').textContent=error.message;throw error;}
+  });
+};
+
 function creditPlanFromForm() {
   const f=$('entry-form').elements;
   const rateText=f.interest_rate.value.trim();
@@ -667,9 +754,9 @@ function syncCreditForm() {
   $('interest-rate-field').hidden=f.interest_mode.value!=='rate';
   $('final-amount-field').hidden=f.interest_mode.value!=='total';
   $('amount-caption').textContent=credit?'Valor à vista da compra (R$)':'Valor (R$)';
-  $('date-caption').textContent=credit?'Vencimento da 1ª parcela':'Data';
+  $('date-caption').textContent=credit?'Vencimento da 1ª parcela':'Vencimento / data prevista';
   if(!editingId && !editingPurchaseId)$('save-entry').textContent=credit?'Salvar compra e parcelas':'+ Adicionar movimentação';
-  renderCreditPreview();
+  renderCreditPreview();syncEntryPayment();
 }
 function renderCreditPreview() {
   const host=$('credit-preview');host.replaceChildren();
@@ -679,7 +766,7 @@ function renderCreditPreview() {
     const summary=document.createElement('p');
     summary.textContent='Total: '+money(plan.total)+' · Juros: '+money(plan.interest)+' · '+plan.count+' parcela(s).';
     const note=document.createElement('p');note.className='muted';
-    note.textContent='O total não é lançado novamente. Cada parcela conta como despesa no mês de vencimento. Diferenças de centavos ficam na última parcela.';
+    note.textContent='O total não é lançado novamente. Cada parcela fica a pagar no mês de vencimento e vira despesa realizada quando você confirmar o pagamento. Diferenças de centavos ficam na última parcela.';
     const table=document.createElement('table');
     const caption=document.createElement('caption');caption.textContent='Prévia das parcelas';table.append(caption);
     const head=document.createElement('thead'),hr=document.createElement('tr');
@@ -690,6 +777,7 @@ function renderCreditPreview() {
   } catch(error){host.textContent=error.message;}
 }
 function editPurchase(entry) {
+  if(entries.some(e=>e.credit?.purchase_id===entry.credit.purchase_id&&isSettled(e))){notify('Esta compra tem parcelas realizadas. Desfaça os pagamentos das parcelas antes de recalcular a compra.');return;}
   const c=entry.credit,f=$('entry-form').elements;
   editingId=null;editingPurchaseId=c.purchase_id;pendingPurchaseId=null;
   f.type.value='expense';f.payment.value='credit';f.description.value=entry.description;
@@ -710,7 +798,7 @@ function showPurchase(entry) {
   host.append(p);
   if(group.length!==meta.count){const warning=document.createElement('p');warning.textContent='Há parcelas ausentes nesta compra. Confira os registros antes de editar.';host.append(warning);}
   const list=document.createElement('ol');
-  for(const e of group){const item=document.createElement('li');item.textContent='Parcela '+e.credit.number+'/'+e.credit.count+' · '+e.date.split('-').reverse().join('/')+' · '+money(e.amount);list.append(item);}host.append(list);
+  for(const e of group){const item=document.createElement('li');item.textContent='Parcela '+e.credit.number+'/'+e.credit.count+' · '+e.date.split('-').reverse().join('/')+' · Previsto: '+money(e.amount)+' · '+paymentLabel(e,paymentToday())+(isSettled(e)?' · Realizado: '+money(effectiveAmount(e))+' em '+effectiveDate(e).split('-').reverse().join('/'):'');list.append(item);}host.append(list);
   $('purchase-dialog').showModal();
 }
 $('entry-form').elements.payment.onchange=syncCreditForm;

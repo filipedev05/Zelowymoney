@@ -3,7 +3,7 @@ import {validateEntry} from './finance.js';
 import {validateGoal} from './goals.js';
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function validateBackup(value,userId) {
-  if (!value || value.format!=='zelowy-account-backup' || ![1,2].includes(value.version) || value.user_id!==userId || !uuid.test(userId)) throw new Error('Backup inválido ou pertencente a outra conta. Entre na conta que criou o arquivo.');
+  if (!value || value.format!=='zelowy-account-backup' || ![1,2,3].includes(value.version) || value.user_id!==userId || !uuid.test(userId)) throw new Error('Backup inválido ou pertencente a outra conta. Entre na conta que criou o arquivo.');
   if (!value.exported_at || !Number.isFinite(Date.parse(value.exported_at))) throw new Error('Data do backup inválida.');
   function rows(data,validate) {
     if(!Array.isArray(data)||data.length>10000)throw new Error('Backup inválido: máximo de 10.000 registros por tipo.');
@@ -14,10 +14,10 @@ export function validateBackup(value,userId) {
     });
   }
   const entries=rows(value.entries,validateEntry),goals=rows(value.goals,validateGoal);
-  const recurring=value.version===2?rows(value.recurring,validateRecurring):[];
+  const recurring=value.version>=2?rows(value.recurring,validateRecurring):[];
   const ruleIds=new Set(recurring.map(r=>r.id));
   if(entries.some(e=>e.recurring_id&&!ruleIds.has(e.recurring_id)))throw new Error('Backup sem a agenda das despesas recorrentes.');
-  return {format:value.format,version:value.version,user_id:userId,exported_at:value.exported_at,entries,goals,...(value.version===2?{recurring}:{})};
+  return {format:value.format,version:value.version,user_id:userId,exported_at:value.exported_at,entries,goals,...(value.version>=2?{recurring}:{})};
 }
 const iterations=310000;
 function bytesToBase64(bytes) {

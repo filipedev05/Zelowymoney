@@ -25,15 +25,18 @@ begin
  if (select count(distinct (e->'credit'->>'number')::integer) from jsonb_array_elements(p_entries) e)<>v_count
  or (select sum((e->>'amount')::bigint) from jsonb_array_elements(p_entries) e)<>(v_meta->>'total_amount')::bigint
  then raise exception 'Total de parcelas inválido'; end if;
+ if p_replace and exists(select 1 from public.entries where user_id=v_owner and credit->>'purchase_id'=p_purchase_id::text and payment_status='settled') then
+   raise exception 'Desfaça os pagamentos desta compra antes de recalcular as parcelas';
+ end if;
  if p_replace then
    if not exists(select 1 from public.entries where user_id=v_owner and credit->>'purchase_id'=p_purchase_id::text) then raise exception 'Compra não encontrada'; end if;
    delete from public.entries where user_id=v_owner and credit->>'purchase_id'=p_purchase_id::text;
  elsif exists(select 1 from public.entries where user_id=v_owner and credit->>'purchase_id'=p_purchase_id::text) then
    raise exception 'Compra já cadastrada. Atualize os registros.';
  end if;
- return query insert into public.entries(id,user_id,description,type,amount,category,date,credit)
- select r.id,v_owner,r.description,r.type,r.amount,r.category,r.date,r.credit
- from jsonb_to_recordset(p_entries) as r(id uuid,description text,type text,amount bigint,category text,date date,credit jsonb)
+ return query insert into public.entries(id,user_id,description,type,amount,category,date,credit,payment_status,settled_date,settled_amount)
+ select r.id,v_owner,r.description,r.type,r.amount,r.category,r.date,r.credit,coalesce(r.payment_status,'pending'),r.settled_date,r.settled_amount
+ from jsonb_to_recordset(p_entries) as r(id uuid,description text,type text,amount bigint,category text,date date,credit jsonb,payment_status text,settled_date date,settled_amount bigint)
  returning *;
 end;
 $$;

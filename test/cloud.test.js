@@ -205,3 +205,22 @@ test('salvar recorrência aceita a resposta composta em lista do PostgREST',asyn
  await cloud.login('a','b');
  assert.equal((await cloud.saveRecurring({id:'rec-1'},true)).id,'rec-1');
 });
+
+test('confirmação de conta exige sessão, usa o mesmo ID e normaliza retorno composto',async()=>{
+ const calls=[],entry={id:'entry-1',payment_status:'settled',settled_date:'2026-12-10',settled_amount:12000};
+ const cloud=createCloud(config,async(url,options)=>{calls.push({url,options});return reply(url.includes('/token')?session:[entry]);});
+ await assert.rejects(cloud.setEntryPayment('entry-1','settled','2026-12-10',12000),/Entre/);
+ await cloud.login('a','b');
+ assert.equal((await cloud.setEntryPayment('entry-1','settled','2026-12-10',12000)).id,'entry-1');
+ assert.deepEqual(JSON.parse(calls[1].options.body),{p_id:'entry-1',p_status:'settled',p_date:'2026-12-10',p_amount:12000});
+ await cloud.setEntryPayment('entry-1','pending');
+ assert.equal(JSON.parse(calls[2].options.body).p_amount,null);
+});
+test('edição envia campos da situação mas não proprietário',async()=>{
+ const calls=[];
+ const cloud=createCloud(config,async(url,options)=>{calls.push({url,options});return reply(url.includes('/token')?session:[{id:'one'}]);});
+ await cloud.login('a','b');
+ await cloud.update({id:'one',payment_status:'pending',settled_date:null,settled_amount:null,user_id:'outro'});
+ const body=JSON.parse(calls[1].options.body);
+ assert.equal(body.payment_status,'pending');assert.equal(body.settled_amount,null);assert.equal(body.user_id,undefined);
+});
