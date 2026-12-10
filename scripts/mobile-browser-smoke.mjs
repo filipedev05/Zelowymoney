@@ -140,7 +140,7 @@ try{
  await waitFor("navigator.onLine===false && !document.querySelector('#connection-notice').hidden");
  assert.equal(await evaluate("window.__nativeFetch('./rest/v1/private-sentinel',{method:'POST',body:'teste'}).then(()=>false).catch(()=>true)"),true);
  assert.equal(privateWrites,0);
- await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Zelowymoney/index.html#access_token=teste-offline'});
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Zelowymoney/#access_token=teste-offline'});
  await waitFor("document.querySelector('h1')?.textContent==='Você está sem conexão'");
  assert.equal(await evaluate("document.body.textContent.includes('Conta exemplo')"),false);
  assert.equal(await evaluate("document.querySelector('#dashboard')===null"),true);

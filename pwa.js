@@ -13,6 +13,11 @@ installButton.addEventListener('click',async()=>{
 });
 document.getElementById('install-help-open').addEventListener('click',openInstallHelp);
 refreshInstallButton();
+// Um link de autenticação pode reutilizar a janela do aplicativo instalado.
+window.addEventListener('hashchange',()=>{
+  const params=new URLSearchParams(location.hash.slice(1));
+  if(params.has('access_token')||params.has('error'))location.reload();
+});
 function connectionState(){document.getElementById('connection-notice').hidden=navigator.onLine;}
 window.addEventListener('online',connectionState);window.addEventListener('offline',connectionState);connectionState();
 const nav=document.getElementById('mobile-nav');
