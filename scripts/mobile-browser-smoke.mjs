@@ -150,6 +150,9 @@ try{
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Zelowymoney/'});
  await waitFor("typeof document.querySelector('#auth-form')?.onsubmit==='function' && !document.querySelector('#email').disabled");
  assert.equal(await evaluate("document.querySelector('#dashboard').hidden"),true);
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/Zelowymoney/index.html#recurring-section'});
+ await waitFor("document.readyState==='complete' && typeof document.querySelector('#auth-form')?.onsubmit==='function' && !document.querySelector('#email').disabled");
+ assert.equal(await evaluate("document.querySelector('#auth-message').textContent"),'');
  assert.deepEqual(errors,[]);
  console.log('OK: telas 320–1024px, navegação, alvos de toque, formulários, instalação, escopo GitHub Pages, cache público e retorno offline sem dados financeiros.');
 }finally{

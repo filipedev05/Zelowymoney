@@ -813,7 +813,8 @@ window.addEventListener('storage', updateLoginLimit);
 updateLoginLimit();
 render();
 action(async () => {
-  const hash=location.hash;
+  const callbackParams=new URLSearchParams(location.hash.slice(1));
+  const hash=callbackParams.has('access_token')||callbackParams.has('error')?location.hash:'';
   // Remove tokens da URL mesmo se faltar configuração do projeto.
   if (hash) history.replaceState(null,'',location.pathname+location.search);
   cloud=createCloud(supabaseConfig);
