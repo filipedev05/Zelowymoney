@@ -1,0 +1,99 @@
+import http from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
+const today=new Date().toISOString().slice(0,10);
+const fixtures=[
+ {id:'ddaa0000-0000-4000-8000-000000000001',description:'Receita exemplo',type:'income',amount:100000,category:'Salário',date:today,payment_status:'settled',settled_date:null,settled_amount:null},
+ {id:'ddaa0000-0000-4000-8000-000000000002',description:'Conta exemplo',type:'expense',amount:70000,category:'Outros',date:today,payment_status:'pending',settled_date:null,settled_amount:null}
+];
+async function mockFetch(input,options={}){
+ const url=String(input),body=options.body?JSON.parse(options.body):null;
+ const reply=value=>new Response(JSON.stringify(value),{status:200,headers:{'Content-Type':'application/json'}});
+ if(!url.startsWith('https://example.supabase.co/'))throw Error('Rede inesperada no teste');
+ if(url.includes('grant_type=password'))return reply({access_token:'fake',refresh_token:'fake-refresh',expires_in:3600,user:{id:'ddaa0000-0000-4000-8000-000000000003',email:'teste@example.com'}});
+ if(url.includes('/rpc/generate_recurring_expenses'))return reply({generated:0,remaining:false});
+ if(url.includes('/recurring_expenses?')||url.includes('/goals?'))return reply([]);
+ if(url.includes('/rpc/set_entry_payment')){
+  const row=window.__entries.find(e=>e.id===body.p_id);
+  Object.assign(row,{payment_status:body.p_status,settled_date:body.p_status==='pending'?null:body.p_date,settled_amount:body.p_status==='pending'?null:body.p_amount});
+  return reply([row]);
+ }
+ if(url.includes('/entries?'))return reply(window.__entries);
+ if(url.endsWith('/entries')&&options.method==='POST'){window.__entries.push(...body);return reply(body);}
+ throw Error('Endpoint inesperado: '+url);
+}
+const allowed=['index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
+const server=http.createServer(async(req,res)=>{
+ const path=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
+ if(!allowed.includes(path)){res.writeHead(404);res.end();return;}
+ try{
+  const data=path==='config.js'?"export const supabaseConfig={url:'https://example.supabase.co',publishableKey:'sb_publishable_test',authRedirectUrl:'https://example.com/'};":await readFile(new URL('../'+path,import.meta.url));
+  res.writeHead(200,{'Content-Type':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.png')?'image/png':'text/html'});res.end(data);
+ }catch{res.writeHead(500);res.end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--remote-debugging-port=9333','--user-data-dir=/tmp/zelowy-browser-smoke','about:blank'],{stdio:'ignore'});
+let ws;
+try{
+ let targets;
+ for(let i=0;i<100;i++){try{targets=await(await fetch('http://127.0.0.1:9333/json')).json();if(targets.length)break;}catch{}await delay(100);}
+ assert.ok(targets?.length,'Chrome não iniciou');
+ ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.addEventListener('open',resolve,{once:true});ws.addEventListener('error',reject,{once:true});});
+ let sequence=0;const pending=new Map(),errors=[];
+ ws.addEventListener('message',event=>{
+  const data=JSON.parse(event.data);
+  if(data.id){const promise=pending.get(data.id);if(promise){pending.delete(data.id);data.error?promise.reject(Error(JSON.stringify(data.error))):promise.resolve(data.result);}}
+  if(data.method==='Runtime.exceptionThrown')errors.push(JSON.stringify(data.params.exceptionDetails));
+ });
+ function send(method,params={}){
+  return new Promise((resolve,reject)=>{const id=++sequence;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});
+ }
+ async function evaluate(expression){
+  const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+  if(result.exceptionDetails)throw Error(JSON.stringify(result.exceptionDetails));
+  return result.result.value;
+ }
+ async function waitFor(expression){
+  for(let i=0;i<150;i++){if(await evaluate(expression))return;await delay(100);}
+  throw Error('Timeout: '+expression+'\n'+errors.join('\n'));
+ }
+ await send('Page.enable');await send('Runtime.enable');
+ await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.__entries='+JSON.stringify(fixtures)+';window.confirm=()=>true;window.fetch='+mockFetch.toString()+';'});
+ await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
+ await waitFor("document.querySelector('#email') && !document.querySelector('#email').disabled");
+ await evaluate("document.querySelector('#email').value='teste@example.com';document.querySelector('#password').value='password123';document.querySelector('#auth-form').requestSubmit()");
+ await waitFor("!document.querySelector('#dashboard').hidden && !document.querySelector('#reload').disabled");
+ assert.ok((await evaluate("document.querySelector('#balance').textContent")).includes('1.000,00'));
+ assert.ok((await evaluate("document.querySelector('#forecast').textContent")).includes('300,00'));
+ await evaluate("[...document.querySelectorAll('.settle-entry')].find(b=>b.textContent==='Marcar paga').click()");
+ await waitFor("document.querySelector('#settlement-dialog').open");
+ await evaluate("document.querySelector('#settlement-amount').value='650,00';document.querySelector('#settlement-form').requestSubmit()");
+ await waitFor("!document.querySelector('#settlement-dialog').open && !document.querySelector('#reload').disabled");
+ assert.ok((await evaluate("document.querySelector('#balance').textContent")).includes('350,00'));
+ assert.ok((await evaluate("document.querySelector('#forecast').textContent")).includes('350,00'));
+ assert.equal(await evaluate("window.__entries.length"),2);
+ assert.equal(await evaluate("window.__entries[1].amount"),70000);
+ assert.equal(await evaluate("window.__entries[1].settled_amount"),65000);
+ await evaluate("[...document.querySelectorAll('.settle-entry')].find(b=>b.textContent==='Desfazer pagamento').click()");
+ await waitFor("!document.querySelector('#reload').disabled && window.__entries[1].payment_status==='pending'");
+ assert.ok((await evaluate("document.querySelector('#balance').textContent")).includes('1.000,00'));
+ assert.ok((await evaluate("document.querySelector('#forecast').textContent")).includes('300,00'));
+ await evaluate("(()=>{const f=document.querySelector('#entry-form');f.elements.description.value='Despesa imediata';f.elements.amount.value='210,00';f.elements.payment_status.value='settled';f.elements.payment_status.dispatchEvent(new Event('change'));f.requestSubmit()})()");
+ await waitFor("window.__entries.length===3 && !document.querySelector('#reload').disabled");
+ assert.ok((await evaluate("document.querySelector('#balance').textContent")).includes('790,00'));
+ assert.ok((await evaluate("document.querySelector('#forecast').textContent")).includes('90,00'));
+ await evaluate("document.querySelector('#account-status-filter').value='pending';document.querySelector('#account-status-filter').dispatchEvent(new Event('change'))");
+ assert.equal(await evaluate("document.querySelectorAll('#entries .transaction').length"),1);
+ await evaluate("(()=>{const f=document.querySelector('#entry-form');f.elements.payment.value='credit';f.elements.payment.dispatchEvent(new Event('change'))})()");
+ assert.equal(await evaluate("document.querySelector('#entry-form').elements.payment_status.disabled"),true);
+ assert.equal(await evaluate("document.querySelector('#entry-form').elements.payment_status.value"),'pending');
+ assert.deepEqual(errors,[]);
+ console.log('OK: Chrome, login simulado, saldos, quitação com valor diferente, desfazer, inclusão realizada, filtro e parcelas pendentes.');
+}finally{
+ if(ws)ws.close();
+ chrome.kill('SIGKILL');
+ await new Promise(resolve=>server.close(resolve));
+}
