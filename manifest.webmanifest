@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Zelowy Money",
+  "short_name": "Zelowy",
+  "description": "Seu dinheiro, seu controle. Organize suas contas, receitas e metas.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#123D2B",
+  "icons": [
+    {
+      "src": "assets/zm-mark.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -86,6 +86,7 @@ function showAccount() {
   if(!logged){$('settlement-dialog').close();settlingEntryId=null;recurringRules=[];recurringReady=false;resetRecurringForm();$('recurring-status').textContent='';clearBackupPasswords();$('restore-file').value='';$('backup-status').textContent='';}
   $('auth-panel').hidden = logged;
   $('dashboard').hidden = !logged;
+  $('mobile-nav').hidden=!logged;
   $('account').hidden = !logged;
   $('user-email').textContent = cloud?.user?.email || '';
 }
@@ -183,8 +184,8 @@ function render() {
     if(e.credit) {
       edit.textContent='Editar compra';remove.setAttribute('aria-label','Excluir compra '+e.description+' e todas as parcelas');
       const details=document.createElement('button');details.type='button';details.textContent='Ver parcelas';details.onclick=()=>showPurchase(e);
-      row.append(info,amount,settle,details,edit,remove);
-    } else row.append(info,amount,settle,edit,remove); $('entries').append(row);
+      const actions=document.createElement('div');actions.className='transaction-actions';actions.append(settle,details,edit,remove);row.append(info,amount,actions);
+    } else {const actions=document.createElement('div');actions.className='transaction-actions';actions.append(settle,edit,remove);row.append(info,amount,actions);} $('entries').append(row);
   }
   renderCharts(monthly);
   renderGoals();

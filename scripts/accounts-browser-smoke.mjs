@@ -24,13 +24,13 @@ async function mockFetch(input,options={}){
  if(url.endsWith('/entries')&&options.method==='POST'){window.__entries.push(...body);return reply(body);}
  throw Error('Endpoint inesperado: '+url);
 }
-const allowed=['index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
+const allowed=['pwa.js','sw.js','offline.html','manifest.webmanifest','index.html','app.js','cloud.js','config.js','finance.js','payments.js','goals.js','recurring.js','installments.js','backup.js','login-limit.js','style.css','assets/zm-mark.png'];
 const server=http.createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
  if(!allowed.includes(path)){res.writeHead(404);res.end();return;}
  try{
   const data=path==='config.js'?"export const supabaseConfig={url:'https://example.supabase.co',publishableKey:'sb_publishable_test',authRedirectUrl:'https://example.com/'};":await readFile(new URL('../'+path,import.meta.url));
-  res.writeHead(200,{'Content-Type':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.png')?'image/png':'text/html'});res.end(data);
+  res.writeHead(200,{'Content-Type':path.endsWith('.webmanifest')?'application/manifest+json':path.endsWith('.js')?'text/javascript':path.endsWith('.css')?'text/css':path.endsWith('.png')?'image/png':'text/html'});res.end(data);
  }catch{res.writeHead(500);res.end();}
 });
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

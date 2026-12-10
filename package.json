@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check payments.js && node --check recurring.js && node --check backup.js && node --check app.js && node --check installments.js && node --check goals.js && node --check login-limit.js && node --check finance.js && node --check cloud.js && node --check config.js && node --check server.js"
+    "check": "node --check pwa.js && node --check sw.js && node --check payments.js && node --check recurring.js && node --check backup.js && node --check app.js && node --check installments.js && node --check goals.js && node --check login-limit.js && node --check finance.js && node --check cloud.js && node --check config.js && node --check server.js"
   },
   "engines": {
     "node": ">=22"

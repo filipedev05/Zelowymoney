@@ -1,9 +1,12 @@
 <!doctype html>
 <html lang="pt-BR">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#123D2B"><title>Zelowy Money | Seu dinheiro, seu controle</title><meta name="description" content="Organize suas receitas e despesas, acompanhe seu teto de gastos e alcance suas metas com a Zelowy Money."><link rel="icon" type="image/png" href="assets/zm-mark.png"><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#123D2B"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Zelowy Money"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="assets/zm-mark.png"><title>Zelowy Money | Seu dinheiro, seu controle</title><meta name="description" content="Organize suas receitas e despesas, acompanhe seu teto de gastos e alcance suas metas com a Zelowy Money."><link rel="icon" type="image/png" href="assets/zm-mark.png"><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script><script type="module" src="pwa.js"></script></head>
 <body>
-<header><a class="brand" href="./" aria-label="Zelowy Money — início"><img class="brand-mark" src="assets/zm-mark.png" alt="" width="64" height="64"><span class="brand-name">Zelowy <span>Money</span></span></a><span class="badge">Seu dinheiro, seu controle.</span></header>
-<main>
+<a class="skip-link" href="#main-content">Ir para o conteúdo</a>
+<header><a class="brand" href="./" aria-label="Zelowy Money — início"><img class="brand-mark" src="assets/zm-mark.png" alt="" width="64" height="64"><span class="brand-name">Zelowy <span>Money</span></span></a><span class="badge">Seu dinheiro, seu controle.</span><button id="install-app" type="button">Instalar</button></header>
+<main id="main-content">
+<p id="connection-notice" class="connection-notice" role="status" aria-live="polite" hidden>Você está sem conexão. Conecte-se à internet para atualizar e salvar seus registros.</p>
+<div id="app-update" class="app-update" role="status" hidden><span>Uma atualização da Zelowy Money está disponível.</span><button id="update-app" type="button">Atualizar agora</button></div>
 <section id="auth-panel" class="panel auth-panel">
 <div id="login-screen">
 <h1>Entre na sua conta</h1>
@@ -59,7 +62,7 @@
 <dialog id="purchase-dialog" aria-labelledby="purchase-title"><h2 id="purchase-title">Detalhes da compra</h2><div id="purchase-detail"></div><form method="dialog"><button class="primary">Fechar</button></form></dialog><div id="account" hidden><span id="user-email"></span><button id="reload" type="button">Atualizar registros</button><button id="logout" type="button">Sair</button></div>
 <p id="cloud-status" role="status" aria-live="polite"></p>
 <div id="dashboard" hidden>
-<section class="heading"><div><p class="eyebrow">SEU DINHEIRO, SEU CONTROLE</p><h1>Visão geral</h1><p>Acompanhe suas movimentações e planeje o próximo passo.</p></div><label class="month-label">Período<input id="month" type="month" required></label></section>
+<section class="heading" id="overview-section"><div><p class="eyebrow">SEU DINHEIRO, SEU CONTROLE</p><h1>Visão geral</h1><p>Acompanhe suas movimentações e planeje o próximo passo.</p></div><label class="month-label">Período<input id="month" type="month" required></label></section>
 <section id="budget-alerts" class="budget-alerts" aria-label="Avisos de teto de gastos do mês atual" role="status" aria-live="polite" aria-atomic="true" hidden></section>
 <p class="notice">Seus registros ficam na sua conta online. Exporte backups regularmente e saia ao usar um dispositivo compartilhado.</p>
 <section class="cards" aria-label="Resumo mensal">
@@ -73,7 +76,7 @@
 <p class="notice">Os saldos são do mês selecionado, sem acumular meses anteriores. O previsto considera apenas pendências com vencimento nesse mês. Gráficos e metas de gasto usam os valores realizados. Lançamentos antigos foram mantidos como realizados.</p>
 <section class="panel" aria-labelledby="accounts-title"><h2 id="accounts-title">Contas a pagar e receber</h2><p id="accounts-alert" role="status" aria-live="polite"></p><div class="goal-actions"><button id="show-overdue" type="button">Ver vencidas de todos os períodos</button><button id="show-upcoming" type="button">Ver próximos 7 dias</button></div></section>
 
-<div class="layout"><section class="panel"><h2 id="entry-title">Nova movimentação</h2><p class="muted">Cada registro é um passo para se organizar.</p><form id="entry-form"><label>Tipo<select name="type"><option value="expense">Despesa</option><option value="income">Receita</option></select></label><label id="payment-label">Forma de lançamento<select name="payment"><option value="single">Movimentação avulsa</option><option value="credit">Compra no cartão de crédito</option></select></label><label>Descrição<input name="description" maxlength="120" placeholder="Ex.: Compras do mercado" required></label><div class="form-row"><label><span id="amount-caption">Valor (R$)</span><input name="amount" inputmode="decimal" placeholder="0,00" required></label><label><span id="date-caption">Data</span><input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label></div><fieldset id="credit-fields" hidden><legend>Parcelamento do cartão</legend>
+<div class="layout"><section class="panel" id="entry-section"><h2 id="entry-title">Nova movimentação</h2><p class="muted">Cada registro é um passo para se organizar.</p><form id="entry-form"><label>Tipo<select name="type"><option value="expense">Despesa</option><option value="income">Receita</option></select></label><label id="payment-label">Forma de lançamento<select name="payment"><option value="single">Movimentação avulsa</option><option value="credit">Compra no cartão de crédito</option></select></label><label>Descrição<input name="description" maxlength="120" placeholder="Ex.: Compras do mercado" required></label><div class="form-row"><label><span id="amount-caption">Valor (R$)</span><input name="amount" inputmode="decimal" placeholder="0,00" required></label><label><span id="date-caption">Data</span><input name="date" type="date" min="0001-01-01" max="9999-12-31" required></label></div><fieldset id="credit-fields" hidden><legend>Parcelamento do cartão</legend>
 <label>Quantidade de parcelas<input name="installments" type="number" min="1" max="60" step="1" value="1"></label>
 <label>Juros<select name="interest_mode"><option value="none">Sem juros</option><option value="rate">Taxa mensal (%) — parcelas fixas</option><option value="total">Informar o valor final da loja</option></select></label>
 <label id="interest-rate-field" hidden>Taxa de juros ao mês (%)<input name="interest_rate" inputmode="decimal" placeholder="Ex.: 2,5"></label>
@@ -87,9 +90,9 @@
 <label>Valor efetivo (R$)<input name="settled_amount" inputmode="decimal" placeholder="Valor pago ou recebido"></label>
 </fieldset><p id="entry-payment-hint" class="muted">Pendências entram no saldo previsto até você confirmar o pagamento ou recebimento.</p>
 <button id="save-entry" type="submit" class="primary">+ Adicionar movimentação</button><button id="cancel-edit" type="button" hidden>Cancelar edição</button><p id="message" role="status" aria-live="polite"></p></form></section>
-<section class="panel transactions"><div class="section-title"><h2>Movimentações</h2><span id="count" class="pill">0 registros</span></div><div class="form-row"><label>Situação<select id="account-status-filter"><option value="all">Todas do período</option><option value="pending">Pendentes do período</option><option value="settled">Realizadas do período</option><option value="overdue">Vencidas — todos os períodos</option><option value="upcoming">Próximos 7 dias — todos os períodos</option></select></label><label>Tipo<select id="account-type-filter"><option value="all">Despesas e receitas</option><option value="expense">Contas a pagar / pagas</option><option value="income">Contas a receber / recebidas</option></select></label></div>
+<section class="panel transactions" id="transactions-section"><div class="section-title"><h2>Movimentações</h2><span id="count" class="pill">0 registros</span></div><div class="form-row"><label>Situação<select id="account-status-filter"><option value="all">Todas do período</option><option value="pending">Pendentes do período</option><option value="settled">Realizadas do período</option><option value="overdue">Vencidas — todos os períodos</option><option value="upcoming">Próximos 7 dias — todos os períodos</option></select></label><label>Tipo<select id="account-type-filter"><option value="all">Despesas e receitas</option><option value="expense">Contas a pagar / pagas</option><option value="income">Contas a receber / recebidas</option></select></label></div>
 <p class="muted">A lista do período inclui vencimentos e realizações no mês. Uma conta paga em outro mês pode aparecer nos dois períodos; seu pagamento entra no saldo apenas na data efetiva.</p><label class="search">Buscar por descrição ou categoria<input id="search" type="search" placeholder="Descrição ou categoria"></label><div id="entries"></div><div class="backup"><button id="export" type="button">Exportar backup da conta</button><button id="export-local" type="button">Exportar dados antigos deste navegador</button><label class="import">Importar backup<input id="import" type="file" accept="application/json,.json"></label></div></section></div>
-<section class="panel" aria-labelledby="recurring-title">
+<section class="panel" id="recurring-section" aria-labelledby="recurring-title">
 <h2 id="recurring-title">Despesas recorrentes</h2>
 <p>Programe aluguel, internet e assinaturas. A plataforma cria contas a pagar até a data atual ao abrir ou atualizar os registros; não faz pagamentos nem gera lançamentos enquanto o site está fechado.</p>
 <div class="goals-layout"><form id="recurring-form">
@@ -111,7 +114,7 @@
 </div></div>
 </section>
 
-<section class="panel goals-panel" aria-labelledby="goals-title">
+<section class="panel goals-panel" id="goals-section" aria-labelledby="goals-title">
 <h2 id="goals-title">Minhas metas</h2><p>Defina seu teto de gastos do mês ou planeje quanto deseja juntar para um objetivo.</p>
 <div class="goals-layout"><form id="goal-form">
 <h3 id="goal-form-title">Nova meta</h3>
@@ -125,13 +128,13 @@
 <p id="goal-message" role="status" aria-live="polite"></p></form>
 <div><p id="goals-status" role="status" aria-live="polite"></p><p class="muted">As metas de todos os períodos aparecem aqui. O progresso de gastos usa as despesas pagas; o de economia usa o total reservado informado.</p><div id="goals-list"></div><button id="goals-export" type="button">Exportar metas</button></div></div>
 </section>
-<div class="charts-grid">
+<div class="charts-grid" id="charts-section">
 <section class="panel breakdown" aria-labelledby="distribution-title"><div class="section-title"><h2 id="distribution-title">Divisão por categoria</h2></div>
 <div class="chart-toggle" role="group" aria-label="Tipo de movimentação no gráfico"><button id="chart-expense" type="button" aria-pressed="true">Despesas</button><button id="chart-income" type="button" aria-pressed="false">Receitas</button></div>
 <p id="distribution-caption"></p><div id="pie-chart"></div><div id="breakdown" aria-live="polite"></div></section>
 <section class="panel breakdown" aria-labelledby="evolution-title"><h2 id="evolution-title">Evolução de receitas e despesas</h2><p>Valores pagos e recebidos nos últimos 12 meses até o período selecionado. Meses sem lançamentos aparecem zerados.</p><div class="chart-key"><span class="positive">● Receitas</span><span class="negative">● Despesas</span></div><div id="evolution-chart"></div><details><summary>Ver valores por mês</summary><div class="table-scroll"><table><caption>Receitas e despesas mensais</caption><thead><tr><th scope="col">Mês</th><th scope="col">Receitas</th><th scope="col">Despesas</th></tr></thead><tbody id="evolution-table"></tbody></table></div></details></section>
 </div>
-<section class="panel" aria-labelledby="backup-title">
+<section class="panel" id="backup-section" aria-labelledby="backup-title">
 <h2 id="backup-title">Segurança e recuperação dos seus dados</h2>
 <p>Baixe uma cópia completa dos seus lançamentos, compras parceladas, metas e despesas recorrentes. Guarde o arquivo fora deste dispositivo, em um local privado, e faça uma nova cópia após alterações importantes.</p>
 <p class="notice">O backup completo é protegido por uma senha que você escolhe. Ela não é enviada ao servidor e não pode ser recuperada pela Zelowy Money. Guarde-a em um gerenciador de senhas. Este recurso é manual e não substitui o backup do banco da plataforma.</p>
@@ -151,5 +154,9 @@
 <p id="backup-status" role="status" aria-live="polite"></p>
 <details><summary>Sobre os arquivos antigos de exportação</summary><p>Os botões de exportação de lançamentos e metas geram arquivos JSON sem senha. Eles continuam disponíveis para compatibilidade. Para proteger uma cópia completa da conta, use “Baixar backup protegido”.</p></details>
 </section>
+<section id="mobile-more" class="panel more-panel" aria-labelledby="more-title"><h2 id="more-title">Mais recursos</h2><div class="more-links"><a href="#recurring-section">Despesas recorrentes</a><a href="#charts-section">Gráficos e evolução</a><a href="#backup-section">Backup e recuperação</a><button id="install-help-open" type="button">Como instalar no celular</button></div></section>
 </div><footer>Zelowy Money · Seu dinheiro, seu controle.</footer>
-</main></body></html>
+</main>
+<nav id="mobile-nav" class="mobile-nav" aria-label="Navegação principal" hidden><a href="#overview-section"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11 12 3l9 8v10h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Visão</span></a><a href="#entry-section"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Lançar</span></a><a href="#transactions-section"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Contas</span></a><a href="#goals-section"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Metas</span></a><a href="#mobile-more"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mais</span></a></nav>
+<dialog id="install-help" aria-labelledby="install-help-title"><h2 id="install-help-title">Zelowy Money no seu celular</h2><p>Use a plataforma com um ícone na tela inicial.</p><h3>No Android</h3><p>Abra o site no Chrome e toque em Instalar. Se a opção automática não aparecer, abra o menu ⋮ e procure Instalar aplicativo ou Adicionar à tela inicial.</p><h3>No iPhone ou iPad</h3><p>Abra o site no Safari, toque em Compartilhar e escolha Adicionar à Tela de Início. O nome da opção pode variar conforme a versão do sistema.</p><p class="notice">É necessário internet para entrar na conta, consultar e salvar os dados. Não há pagamentos ou sincronização de alterações offline.</p><form method="dialog"><button class="primary">Entendi</button></form></dialog>
+</body></html>
