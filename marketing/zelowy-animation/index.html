@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zelowy Money — apresentação animada</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#031d17;color:#fff;font:16px Arial,sans-serif;display:grid;place-items:center;padding:20px}canvas{display:block;width:min(100%,405px);height:auto;border-radius:14px;box-shadow:0 20px 80px #0005}button{font:inherit;border:1px solid #79efb5;background:#093d2e;color:#fff;padding:12px 20px;border-radius:8px;margin:16px 6px;cursor:pointer}p{font-size:13px;color:#b1d5c4;text-align:center}</style></head>
+<body><canvas id="film" width="1080" height="1920" aria-label="Animação apresentando os recursos da Zelowy Money"></canvas><div><button id="play">Pausar</button><button id="replay">Recomeçar</button></div><p>32 segundos · Sem áudio · Exemplos ilustrativos</p>
+<script>
+const canvas=document.getElementById('film'),ctx=canvas.getContext('2d');
+const W=1080,H=1920,GREEN='#063d2e',DEEP='#042a21',MINT='#8cfcbb',WHITE='#ffffff',INK='#0b3327',GRAY='#5f756a';
+const scenes=[{duration:4,fn:hook},{duration:4.5,fn:intro},{duration:5,fn:accounts},{duration:4.5,fn:categories},{duration:5,fn:goals},{duration:4.5,fn:mobile},{duration:4.5,fn:outro}];
+const duration=scenes.reduce((n,s)=>n+s.duration,0);window.DURATION=duration;
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-Math.pow(1-clamp(v),3);
+function round(x,y,w,h,r=30,fill=WHITE){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();}
+function label(text,x,y,size=38,color=WHITE,weight=500,align='left'){ctx.fillStyle=color;ctx.font=weight+' '+size+'px Arial, sans-serif';ctx.textAlign=align;ctx.textBaseline='top';ctx.fillText(text,x,y);}
+function textLines(lines,x,y,size=72,color=WHITE,align='left',lineHeight=1.16){lines.forEach((s,i)=>label(s,x,y+i*size*lineHeight,size,color,800,align));}
+function card(x,y,w,h,fill=WHITE){
+ ctx.save();ctx.shadowColor='#001c1650';ctx.shadowBlur=50;ctx.shadowOffsetY=20;round(x,y,w,h,34,fill);ctx.restore();
+}
+function appear(t,delay,fn){const p=ease((t-delay)/.65);if(!p)return;ctx.save();ctx.globalAlpha*=p;ctx.translate(0,(1-p)*55);fn(p);ctx.restore();}
+function zm(x,y,size=120){
+ ctx.save();ctx.translate(x,y);const s=size/120;ctx.scale(s,s);
+ ctx.fillStyle=WHITE;ctx.beginPath();ctx.moveTo(0,8);ctx.lineTo(65,8);ctx.lineTo(65,25);ctx.lineTo(25,75);ctx.lineTo(65,75);ctx.lineTo(65,92);ctx.lineTo(0,92);ctx.lineTo(0,75);ctx.lineTo(40,25);ctx.lineTo(0,25);ctx.closePath();ctx.fill();
+ ctx.fillStyle=MINT;ctx.beginPath();ctx.moveTo(59,92);ctx.lineTo(59,36);ctx.lineTo(76,36);ctx.lineTo(91,58);ctx.lineTo(106,8);ctx.lineTo(126,8);ctx.lineTo(126,92);ctx.lineTo(108,92);ctx.lineTo(108,44);ctx.lineTo(96,77);ctx.lineTo(84,77);ctx.lineTo(76,64);ctx.lineTo(76,92);ctx.closePath();ctx.fill();ctx.restore();
+}
+function header(){zm(100,158,90);label('Zelowy Money',220,172,49,WHITE,750);}
+function headline(lines,mintLast=false){lines.forEach((line,i)=>{const y=355+i*92;if(mintLast&&i===lines.length-1){ctx.font='800 70px Arial';const w=ctx.measureText(line).width;round(88,y-8,Math.min(910,w+34),91,24,MINT);label(line,104,y,70,INK,800);}else label(line,100,y,70,WHITE,800);});}
+function check(x,y,color=GREEN){ctx.strokeStyle=color;ctx.lineWidth=9;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(x,y+12);ctx.lineTo(x+14,y+26);ctx.lineTo(x+43,y-8);ctx.stroke();}
+function footer(lines){textLines(lines,540,1505,35,WHITE,'center',1.4);}
+function pill(text,x,y,w,fill=MINT,color=INK){round(x,y,w,54,20,fill);label(text,x+w/2,y+13,26,color,700,'center');}
+function money(value){return 'R$ '+Math.round(value).toLocaleString('pt-BR')+',00';}
+function background(t){
+ const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,DEEP);grad.addColorStop(.6,GREEN);grad.addColorStop(1,'#021f19');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ ctx.save();ctx.globalAlpha=.11;ctx.fillStyle=MINT;ctx.beginPath();ctx.arc(-140+Math.sin(t/5)*30,-70,440,0,7);ctx.fill();ctx.beginPath();ctx.arc(1210,1850+Math.cos(t/5)*30,390,0,7);ctx.fill();ctx.restore();
+ ctx.strokeStyle='#a6f4c71a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(1010,730,570,-2,2);ctx.stroke();
+}
+function hook(t){
+ headline(['Você sabe para onde','vai seu dinheiro?'],true);
+ appear(t,.25,p=>{
+  card(250,760,580,365,GREEN);round(285,805,510,275,28,'#0c5c44');
+  round(620,870,230,118,25,MINT);ctx.fillStyle=GREEN;ctx.beginPath();ctx.arc(672,929,13,0,7);ctx.fill();
+  label('Seu dinheiro',310,880,43,WHITE,700);label('merece clareza.',310,944,36,MINT,600);
+ });
+ for(const [i,name,amount,x,y] of [[0,'Mercado','R$ 160',120,635],[1,'Delivery','R$ 100',570,1140],[2,'Assinaturas','R$ 40',105,1218]]){
+  appear(t,.5+i*.2,()=>{const drift=Math.sin(t*1.3+i)*9;card(x,y+drift,390,148);label(name,x+30,y+27+drift,31,GRAY);label(amount,x+30,y+75+drift,40,INK,800);});
+ }
+ footer(['Comece a enxergar','cada entrada e cada gasto.']);
+}
+function intro(t){
+ headline(['Conheça a','Zelowy Money.'],true);
+ appear(t,.1,()=>{label('Uma plataforma para organizar',100,562,37);label('suas finanças de um jeito simples.',100,612,37);});
+ appear(t,.45,p=>{
+  card(100,737,880,626);label('Visão geral',144,784,43,INK,800);
+  ['#17694d','#55c18a',MINT].forEach((c,i)=>round(836+i*28,798,14,14,7,c));
+  round(140,866,800,182,24,GREEN);label('Saldo realizado',173,896,32,'#c2ebd4');
+  label(money(1300*p),173,947,62,WHITE,800);
+  for(const [i,title,value] of [[0,'Recebido',2500],[1,'Pago',1200]]){
+   const x=140+i*410;round(x,1077,390,222,25,'#eef6f1');label(title,x+25,1103,31,GRAY);label(money(value*p),x+25,1160,47,INK,800);
+  }
+ });
+ footer(['Para quem está começando','ou quer se organizar melhor.']);
+}
+function accounts(t){
+ headline(['Veja o que vence.','Confirme o que pagou.'],true);
+ const rows=[['Internet','R$ 120','A pagar'],['Aluguel','R$ 900',t>2?'Paga':'A pagar'],['Salário','R$ 2.500','Recebido']];
+ rows.forEach(([name,amount,status],i)=>appear(t,.2+i*.2,()=>{
+  const y=710+i*213;card(100,y,880,185);
+  round(130,y+34,82,82,24,i===1&&t>2?MINT:'#e6f4ed');
+  if(status==='A pagar'){label('15',171,y+55,35,GREEN,800,'center');}else check(151,y+61);
+  label(name,243,y+27,40,INK,800);label(amount,243,y+87,43,GREEN,750);
+  pill(status,731,y+67,211,status==='A pagar'?'#fff0c9':MINT,status==='A pagar'?'#725018':INK);
+ }));
+ footer(['Acompanhe contas a pagar e receber.','Sem perder de vista os vencimentos.']);
+}
+function categories(t){
+ headline(['Receitas e despesas','com mais clareza.'],true);
+ appear(t,.2,()=>{
+  card(100,697,880,691);
+  const p=ease((t-.45)/1.3),cx=540,cy=955,r=180,total=Math.PI*2;let angle=-Math.PI/2;
+  for(const [fraction,color] of [[.5,GREEN],[.3,'#4cb98a'],[.2,MINT]]){
+   const end=angle+fraction*total*p;ctx.beginPath();ctx.arc(cx,cy,r,angle,end);ctx.arc(cx,cy,r-61,end,angle,true);ctx.closePath();ctx.fillStyle=color;ctx.fill();angle=end;
+  }
+  label('Seus gastos',540,923,36,INK,700,'center');label('por categoria',540,971,29,GRAY,500,'center');
+  [['Moradia','50%',GREEN],['Alimentação','30%','#4cb98a'],['Outros','20%',MINT]].forEach(([name,value,color],i)=>{
+   const y=1170+i*61;round(149,y+5,20,20,6,color);label(name,190,y,31,INK,600);label(value,919,y,31,INK,800,'right');
+  });
+ });
+ footer(['Entenda seus hábitos','e planeje os próximos passos.']);
+}
+function goals(t){
+ headline(['Dê um plano ao','seu dinheiro.'],true);
+ appear(t,.15,p=>{
+  card(100,704,880,292);label('Meta: viagem',140,747,42,INK,800);
+  label('R$ 800 de R$ 2.000',140,812,36,GRAY,600);
+  round(140,889,718,28,14,'#e1eee6');round(140,889,Math.max(28,718*.4*p),28,14,GREEN);label('40%',925,878,34,GREEN,800,'right');
+ });
+ appear(t,.6,()=>{
+  card(100,1030,880,274);label('Compras no cartão',140,1072,42,INK,800);
+  label('R$ 600 em 3x de R$ 200',140,1142,40,GREEN,800);pill('Sem juros',140,1208,220);
+ });
+ appear(t,.9,()=>pill('Metas  •  Parcelas  •  Recorrências',100,1350,880,'#185a42',WHITE));
+ footer(['Organize seus compromissos','e acompanhe seus objetivos.']);
+}
+function mobile(t){
+ headline(['Seu controle,','na palma da mão.'],true);
+ appear(t,.2,()=>{
+  card(308,660,464,742,'#021c16');round(324,677,432,709,48,WHITE);round(454,689,172,25,13,'#021c16');
+  label('ZM',354,745,35,GREEN,800);label('Zelowy Money',419,752,26,INK,700);
+  round(350,813,380,184,23,GREEN);label('Saldo realizado',374,837,25,'#c6eed8');label('R$ 1.300,00',374,891,47,WHITE,800);
+  round(350,1018,180,129,20,'#edf6f0');round(550,1018,180,129,20,'#edf6f0');
+  label('A pagar',369,1038,23,GRAY);label('R$ 300',369,1078,30,INK,800);
+  label('Sua meta',569,1038,23,GRAY);label('40%',569,1078,30,INK,800);
+  label('Seu dinheiro organizado.',350,1191,28,INK,700);
+  for(let i=0;i<4;i++){round(355+i*95,1290,71,43,13,i===0?MINT:'#edf6f0');}
+ });
+ footer(['Acesse pelo navegador','e instale na tela inicial.']);
+}
+function outro(t){
+ appear(t,.05,p=>{ctx.save();ctx.translate(540,626);ctx.scale(.92+.08*p,.92+.08*p);zm(-126,-100,240);ctx.restore();});
+ appear(t,.25,()=>label('Zelowy Money',540,846,76,WHITE,800,'center'));
+ appear(t,.5,()=>textLines(['Seu dinheiro,','seu controle.'],540,1010,85,MINT,'center',1.15));
+ appear(t,.9,()=>{
+  label('Organize suas finanças hoje.',540,1320,39,WHITE,600,'center');
+  round(100,1430,880,91,28,MINT);label('filipedev05.github.io/Zelowymoney',540,1460,33,INK,700,'center');
+ });
+}
+window.drawFrame=function(time){
+ const t=Math.max(0,Math.min(duration-.001,time));ctx.clearRect(0,0,W,H);background(t);
+ let offset=0,index=0;for(;index<scenes.length;index++){if(t<offset+scenes[index].duration)break;offset+=scenes[index].duration;}
+ const local=t-offset,scene=scenes[index],enter=ease(local/.35),exit=index===scenes.length-1?1:clamp((scene.duration-local)/.28);
+ ctx.save();ctx.globalAlpha=enter*exit;if(index!==scenes.length-1)header();scene.fn(local);ctx.restore();
+ const gap=12,bar=(880-gap*6)/7;
+ for(let i=0;i<7;i++){round(100+i*(bar+gap),1703,bar,5,2,'#ffffff22');if(i<=index)round(100+i*(bar+gap),1703,bar*(i<index?1:clamp(local/scene.duration)),5,2,MINT);}
+ if(index>0&&index<6)label('Exemplos ilustrativos',540,1624,25,'#b8d9c8',400,'center');
+};
+let playing=true,start=performance.now(),elapsed=0;
+function tick(now){if(playing){elapsed=(now-start)/1000;window.drawFrame(Math.min(elapsed,duration-.001));if(elapsed>=duration){playing=false;document.getElementById('play').textContent='Reproduzir';}}requestAnimationFrame(tick);}
+document.getElementById('play').onclick=()=>{playing=!playing;if(playing){if(elapsed>=duration)elapsed=0;start=performance.now()-elapsed*1000;}document.getElementById('play').textContent=playing?'Pausar':'Reproduzir';};
+document.getElementById('replay').onclick=()=>{elapsed=0;start=performance.now();playing=true;document.getElementById('play').textContent='Pausar';};
+window.stopPreview=()=>{playing=false;};
+window.drawFrame(0);requestAnimationFrame(tick);
+</script></body></html>
