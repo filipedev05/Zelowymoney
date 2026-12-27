@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zelowy Money — apresentação animada</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#031d17;color:#fff;font:16px Arial,sans-serif;display:grid;place-items:center;padding:20px}canvas{display:block;width:min(100%,405px);height:auto;border-radius:14px;box-shadow:0 20px 80px #0005}button{font:inherit;border:1px solid #79efb5;background:#093d2e;color:#fff;padding:12px 20px;border-radius:8px;margin:16px 6px;cursor:pointer}p{font-size:13px;color:#b1d5c4;text-align:center}</style></head>
-<body><canvas id="film" width="1080" height="1920" aria-label="Animação apresentando os recursos da Zelowy Money"></canvas><div><button id="play">Pausar</button><button id="replay">Recomeçar</button></div><p>60 segundos · Sem áudio · Exemplos ilustrativos</p>
+<body><audio id="sound" src="audio.m4a" preload="auto"></audio><canvas id="film" width="1080" height="1920" aria-label="Animação apresentando os recursos da Zelowy Money"></canvas><div><button id="play">Reproduzir</button><button id="replay">Recomeçar</button></div><p>60 segundos · Narração em português · Exemplos ilustrativos</p>
 <script>
 const canvas=document.getElementById('film'),ctx=canvas.getContext('2d');
 const W=1080,H=1920,GREEN='#063d2e',DEEP='#042a21',MINT='#8cfcbb',WHITE='#ffffff',INK='#0b3327',GRAY='#5f756a';
@@ -130,10 +130,24 @@ window.drawFrame=function(time){
  for(let i=0;i<7;i++){round(100+i*(bar+gap),1703,bar,5,2,'#ffffff22');if(i<=index)round(100+i*(bar+gap),1703,bar*(i<index?1:clamp(local/scene.duration)),5,2,MINT);}
  if(index>0&&index<6)label('Exemplos ilustrativos',540,1624,25,'#b8d9c8',400,'center');
 };
-let playing=true,start=performance.now(),elapsed=0;
-function tick(now){if(playing){elapsed=(now-start)/1000;window.drawFrame(Math.min(elapsed,duration-.001));if(elapsed>=duration){playing=false;document.getElementById('play').textContent='Reproduzir';}}requestAnimationFrame(tick);}
-document.getElementById('play').onclick=()=>{playing=!playing;if(playing){if(elapsed>=duration)elapsed=0;start=performance.now()-elapsed*1000;}document.getElementById('play').textContent=playing?'Pausar':'Reproduzir';};
-document.getElementById('replay').onclick=()=>{elapsed=0;start=performance.now();playing=true;document.getElementById('play').textContent='Pausar';};
-window.stopPreview=()=>{playing=false;};
-window.drawFrame(0);requestAnimationFrame(tick);
+const sound=document.getElementById('sound');
+const play=document.getElementById('play');
+function syncFrame(){
+ window.drawFrame(Math.min(sound.currentTime,duration-.001));
+}
+function tick(){
+ syncFrame();
+ if(!sound.paused)requestAnimationFrame(tick);
+}
+sound.onplaying=()=>{play.textContent='Pausar';tick();};
+sound.onpause=()=>{play.textContent='Reproduzir';};
+sound.onseeked=syncFrame;
+sound.onended=syncFrame;
+function startAudio(){
+ sound.play().catch(()=>{play.textContent='Tentar novamente';});
+}
+play.onclick=()=>sound.paused?startAudio():sound.pause();
+document.getElementById('replay').onclick=()=>{sound.currentTime=0;startAudio();};
+window.stopPreview=()=>sound.pause();
+window.drawFrame(0);
 </script></body></html>
