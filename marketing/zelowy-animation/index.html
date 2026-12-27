@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zelowy Money — apresentação animada</title>
 <style>*{box-sizing:border-box}body{margin:0;background:#031d17;color:#fff;font:16px Arial,sans-serif;display:grid;place-items:center;padding:20px}canvas{display:block;width:min(100%,405px);height:auto;border-radius:14px;box-shadow:0 20px 80px #0005}button{font:inherit;border:1px solid #79efb5;background:#093d2e;color:#fff;padding:12px 20px;border-radius:8px;margin:16px 6px;cursor:pointer}p{font-size:13px;color:#b1d5c4;text-align:center}</style></head>
-<body><canvas id="film" width="1080" height="1920" aria-label="Animação apresentando os recursos da Zelowy Money"></canvas><div><button id="play">Pausar</button><button id="replay">Recomeçar</button></div><p>32 segundos · Sem áudio · Exemplos ilustrativos</p>
+<body><canvas id="film" width="1080" height="1920" aria-label="Animação apresentando os recursos da Zelowy Money"></canvas><div><button id="play">Pausar</button><button id="replay">Recomeçar</button></div><p>60 segundos · Sem áudio · Exemplos ilustrativos</p>
 <script>
 const canvas=document.getElementById('film'),ctx=canvas.getContext('2d');
 const W=1080,H=1920,GREEN='#063d2e',DEEP='#042a21',MINT='#8cfcbb',WHITE='#ffffff',INK='#0b3327',GRAY='#5f756a';
-const scenes=[{duration:4,fn:hook},{duration:4.5,fn:intro},{duration:5,fn:accounts},{duration:4.5,fn:categories},{duration:5,fn:goals},{duration:4.5,fn:mobile},{duration:4.5,fn:outro}];
+const scenes=[{duration:7,fn:hook},{duration:8,fn:intro},{duration:11,fn:accounts},{duration:8,fn:categories},{duration:12,fn:goals},{duration:8,fn:mobile},{duration:6,fn:outro}];
 const duration=scenes.reduce((n,s)=>n+s.duration,0);window.DURATION=duration;
 const clamp=v=>Math.max(0,Math.min(1,v)),ease=v=>1-Math.pow(1-clamp(v),3);
 function round(x,y,w,h,r=30,fill=WHITE){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();}

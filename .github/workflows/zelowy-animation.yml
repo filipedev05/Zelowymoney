@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Instalar ferramentas de vídeo
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Renderizar animação
         run: node marketing/zelowy-animation/render.mjs
       - name: Conferir vídeo

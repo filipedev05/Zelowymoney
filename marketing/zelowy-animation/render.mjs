@@ -32,28 +32,29 @@ try{
  await send('Page.navigate',{url:'http://127.0.0.1:'+server.address().port+'/'});
  for(let i=0;i<200;i++){if(await evaluate("typeof window.drawFrame==='function'"))break;await delay(100)}
  await evaluate('window.stopPreview();document.fonts.ready');
- assert.equal(await evaluate('window.DURATION'),32);
- const fps=30,duration=32;
+ assert.equal(await evaluate('window.DURATION'),60);
+ const fps=30,duration=60;
  for(let i=0;i<fps*duration;i++){
   const png=await evaluate('window.drawFrame('+i/fps+');document.getElementById("film").toDataURL("image/png").split(",")[1]');
   await writeFile(join(frames,String(i).padStart(5,'0')+'.png'),Buffer.from(png,'base64'));
   if(i%120===0)console.log('Frames: '+i+'/'+fps*duration);
  }
  assert.deepEqual(errors,[]);
- const sheet=await evaluate("(()=>{const sheet=document.createElement('canvas');sheet.width=864;sheet.height=818;const s=sheet.getContext('2d');s.fillStyle='#042a21';s.fillRect(0,0,864,818);[1.5,6.5,11,16,20.5,25.5,30.5].forEach((t,i)=>{drawFrame(t);const x=(i%4)*216,y=Math.floor(i/4)*409;s.drawImage(document.getElementById('film'),x,y,216,384);s.fillStyle='#fff';s.font='15px Arial';s.fillText((i+1)+' · '+t+'s',x+12,y+404)});return sheet.toDataURL('image/png').split(',')[1]})()");
+ const sheet=await evaluate("(()=>{const sheet=document.createElement('canvas');sheet.width=864;sheet.height=818;const s=sheet.getContext('2d');s.fillStyle='#042a21';s.fillRect(0,0,864,818);[3.5,11,20.5,30,40,50,57].forEach((t,i)=>{drawFrame(t);const x=(i%4)*216,y=Math.floor(i/4)*409;s.drawImage(document.getElementById('film'),x,y,216,384);s.fillStyle='#fff';s.font='15px Arial';s.fillText((i+1)+' · '+t+'s',x+12,y+404)});return sheet.toDataURL('image/png').split(',')[1]})()");
  await writeFile(join(out,'storyboard.png'),Buffer.from(sheet,'base64'));
  console.log('STORYBOARD_PNG:'+sheet);
- const cover=await evaluate('drawFrame(6.7);document.getElementById("film").toDataURL("image/png").split(",")[1]');
+ const cover=await evaluate('drawFrame(11);document.getElementById("film").toDataURL("image/png").split(",")[1]');
  await writeFile(join(out,'capa.png'),Buffer.from(cover,'base64'));
  async function run(command,args){
   const child=spawn(command,args,{stdio:['ignore','inherit','inherit']});
   await new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(Error(command+' retornou '+code)))});
  }
  await run('ffmpeg',['-y','-hide_banner','-loglevel','warning','-framerate',String(fps),'-i',join(frames,'%05d.png'),'-c:v','libx264','-preset','medium','-crf','18','-pix_fmt','yuv420p','-movflags','+faststart','-r',String(fps),'-an',join(out,'zelowy-money-apresentacao.mp4')]);
- await writeFile(join(out,'leia-me.txt'),'Zelowy Money — apresentação animada\n32 segundos · 1080 x 1920 · 30 fps · MP4 H.264 · Sem áudio\nExemplos ilustrativos. Assinaturas e teste grátis não são anunciados.\nAbra o MP4 para assistir ou publicar no Instagram.\n');
+ await writeFile(join(out,'leia-me.txt'),'Zelowy Money — apresentação animada\n60 segundos · 1080 x 1920 · 30 fps · MP4 H.264 · Sem áudio\nExemplos ilustrativos. Assinaturas e teste grátis não são anunciados.\nAbra o MP4 para assistir ou publicar no Instagram.\n');
  await writeFile(join(out,'animacao-editavel.html'),html);
+ await writeFile(join(out,'roteiro-narracao.txt'),"ROTEIRO DE NARRAÇÃO — 60 SEGUNDOS\nStatus: narração ainda não gravada. Vídeo desta entrega sem áudio.\n\n00–07: Chega ao fim do mês sem saber para onde foi o seu dinheiro?\n07–15: Conheça a Zelowy Money, uma plataforma para organizar suas finanças de um jeito simples.\n15–26: Registre receitas e despesas, acompanhe contas a pagar e a receber, e confira o que já foi pago.\n26–34: Com gráficos por categoria, entenda seus hábitos e planeje os próximos passos.\n34–46: Defina metas, acompanhe limites de gastos e organize compras parceladas, com ou sem juros. Programe também suas despesas recorrentes.\n46–54: No celular ou no computador, seu controle financeiro fica sempre por perto.\n54–60: Zelowy Money. Seu dinheiro, seu controle.\n");
  await rm(frames,{recursive:true});
- console.log('RENDER_OK 1080x1920 32s 30fps silent');
+ console.log('RENDER_OK 1080x1920 60s 30fps silent');
 }finally{
  if(ws)ws.close();chrome.kill('SIGKILL');server.closeAllConnections();
  await new Promise(resolve=>server.close(resolve));
